@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Tuckr · sign off, sleep on time</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1020">
+<meta name="theme-color" content="#262063">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,33 +16,33 @@
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
 :root{
-  --ink:#eef1ff; --dim:#a9b0d6; --faint:#6f77a3;
+  --ink:#f4f0ff; --dim:#c3b6f0; --faint:#9588c8;
   --green:#63d95a; --green-dark:#2f9a3a;
   --yellow:#ffc94d; --yellow-dark:#c98f12;
   --red:#ff6b7a; --red-dark:#b83a4a;
   --indigo:#8d8cff; --indigo-dark:#5654c9;
   --peach:#ffc2a1;
-  --glass-bg:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 55%,rgba(255,255,255,.09));
+  --glass-bg:linear-gradient(145deg,rgba(196,176,255,.28),rgba(130,110,225,.12) 55%,rgba(196,176,255,.18));
 }
 *{box-sizing:border-box}
 input,select,button{min-width:0}
-html{background:#070b17}
+html{background:#262063}
 html,body{margin:0;min-height:100%;color:var(--ink);
   font-family:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;font-weight:600;
   -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
-body::before{content:"";position:fixed;inset:0;z-index:-2;
+body::before{content:"";position:fixed;inset:0;z-index:-3;
   background:
-    radial-gradient(60% 38% at 12% 8%,rgba(125,120,255,.75),transparent 70%),
-    radial-gradient(50% 32% at 95% 30%,rgba(255,170,140,.45),transparent 70%),
-    radial-gradient(70% 40% at 30% 62%,rgba(90,70,200,.40),transparent 70%),
-    radial-gradient(70% 40% at 80% 100%,rgba(60,200,215,.40),transparent 70%),
-    linear-gradient(#10163a,#080c1c);
+    radial-gradient(70% 30% at 50% 36%,rgba(214,196,255,.40),transparent 72%),
+    radial-gradient(90% 36% at 20% 58%,rgba(150,125,235,.55),transparent 70%),
+    radial-gradient(90% 34% at 85% 82%,rgba(120,95,215,.55),transparent 70%),
+    radial-gradient(60% 30% at 15% 6%,rgba(110,90,230,.55),transparent 70%),
+    linear-gradient(#262063,#3e3488 45%,#4a3d95 75%,#352c7a);
   animation:drift 40s ease-in-out infinite alternate}
 @keyframes drift{from{filter:hue-rotate(0deg)}to{filter:hue-rotate(25deg)}}
 body[data-view=wind]::before{background:
     radial-gradient(50% 40% at 70% 10%,rgba(255,194,161,.30),transparent 70%),
-    radial-gradient(50% 45% at 20% 70%,rgba(141,140,255,.45),transparent 70%),
-    linear-gradient(#1c1c52,#0c2a40)}
+    radial-gradient(50% 45% at 20% 70%,rgba(160,130,255,.5),transparent 70%),
+    linear-gradient(#2a2270,#1c2a60)}
 body[data-view=lights]::before{background:#02040a;animation:none}
 h1,h2,h3{margin:0;font-weight:900;line-height:1.15}
 p{margin:0}
@@ -84,7 +84,19 @@ p{margin:0}
 .brand{display:flex;align-items:center;gap:10px}
 .appicon{width:38px;height:38px;border-radius:22%;box-shadow:0 6px 16px -4px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.12)}
 .appicon.big{width:84px;height:84px}
-.wordmark{font-weight:900;font-size:28px;letter-spacing:-.5px}
+.wordmark{position:relative;font-weight:900;font-size:36px;letter-spacing:-.5px;color:#ffd2ba;transform:rotate(-2deg);display:inline-block;
+  text-shadow:0 3px 0 rgba(90,40,70,.35),0 0 22px rgba(255,190,160,.45)}
+.wordmark::after{content:"★";position:absolute;top:-6px;right:-16px;font-size:16px;color:#ffd35c;text-shadow:0 0 10px rgba(255,211,92,.8)}
+.top.hdr{display:grid;grid-template-columns:48px 1fr 48px;align-items:center}
+.top.hdr .brand{justify-content:center}
+.iconbtn.round{border-radius:50%;color:#d8c9ff}
+.lab,label.f>.lab{display:flex;align-items:center;gap:10px;color:#cdbdff;font-weight:800;font-size:19px;margin:0 0 8px 2px}
+label.f>.lab{margin:0 0 8px 2px}
+.lab svg{width:28px;height:28px;flex:none}
+#sky{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden}
+#sky i{position:absolute;border-radius:50%;background:#ffe9b0;box-shadow:0 0 8px rgba(255,233,176,.9);animation:twinkle 3.5s ease-in-out infinite}
+#sky .moon{position:absolute;top:84px;right:18px;width:58px;height:58px;filter:drop-shadow(0 0 12px rgba(255,232,166,.6))}
+body[data-view=lights] #sky,body[data-view=wind] #sky .moon{display:none}
 .iconbtn{width:48px;height:48px;border-radius:16px;border:1px solid rgba(255,255,255,.14);cursor:pointer;color:var(--ink);
   background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.05));
   box-shadow:inset 0 1.5px 0 rgba(255,255,255,.35),0 4px 0 rgba(0,0,0,.3);display:grid;place-items:center}
@@ -138,6 +150,21 @@ nav.bar button.on{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,
 @keyframes tiggy-blink{0%,43%,46%,100%{opacity:0}44%,45%{opacity:1}}
 @keyframes tiggy-zzz{0%{opacity:0;transform:translate(0,6px)}25%{opacity:1}100%{opacity:0;transform:translate(9px,-18px)}}
 @media(prefers-reduced-motion:reduce){.tiggy,.tiggy *{animation:none!important}}
+.tg{position:relative;display:flex;justify-content:center;align-items:flex-end}
+.tg .tg-vec{display:none}
+.tg-img{display:block;max-width:100%;height:100%;object-fit:contain;transform-origin:50% 95%;filter:drop-shadow(0 14px 14px rgba(15,8,50,.45))}
+.tg-img.happy{animation:tg-bob 3.8s ease-in-out infinite}
+.tg-img.cheering{animation:tg-jump 1s cubic-bezier(.3,.7,.2,1) infinite}
+.tg-img.worried{animation:tg-fret 2.2s ease-in-out infinite;filter:saturate(.85) drop-shadow(0 14px 14px rgba(15,8,50,.45))}
+.tg-img.sleepy{border-radius:22.5%;animation:tg-snooze 5s ease-in-out infinite;filter:none;box-shadow:0 20px 44px -14px rgba(10,5,40,.7),0 0 44px rgba(160,130,255,.35)}
+@keyframes tg-bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(-1.2deg)}}
+@keyframes tg-jump{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-16px) rotate(3deg)}}
+@keyframes tg-fret{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}
+@keyframes tg-snooze{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+.tg-fx{position:absolute;font-size:26px;animation:twinkle 1.2s ease-in-out infinite}
+.tg-fx.f1{top:6%;left:2%}.tg-fx.f2{top:16%;right:0;animation-delay:.4s}
+.tg-fx.drop{top:12%;right:6%;font-size:28px;animation:tg-drip 1.8s ease-in infinite}
+@keyframes tg-drip{0%{transform:translateY(-6px);opacity:0}30%{opacity:1}100%{transform:translateY(22px);opacity:0}}
 .say{text-align:center;font-weight:800;font-size:17px;margin:10px 4px 18px;color:var(--ink);text-wrap:balance}
 .say small{display:block;color:var(--dim);font-size:14px;margin-top:6px;font-weight:700}
 
@@ -145,13 +172,15 @@ nav.bar button.on{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,
 label.f{display:block;width:100%;min-width:0;margin-bottom:14px;color:var(--dim);font-weight:800;font-size:14px}
 label.f>span{display:block;margin:0 0 6px 2px}
 input[type=text],input[type=time],select{display:block;width:100%;max-width:100%;min-width:0;min-height:52px;padding:12px 16px;border-radius:16px;color:var(--ink);
-  font:800 18px 'Nunito',sans-serif;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);outline:none;
-  box-shadow:inset 0 2px 6px rgba(0,0,0,.35);color-scheme:dark}
+  font:800 18px 'Nunito',sans-serif;background:rgba(24,12,64,.5);border:1px solid rgba(255,255,255,.16);outline:none;
+  box-shadow:inset 0 2px 8px rgba(10,4,40,.5);color-scheme:dark;-webkit-appearance:none;appearance:none}
+input[type=time]{text-align:center;font-size:30px;font-weight:900;min-height:66px;letter-spacing:1px}
+input[type=time]::-webkit-date-and-time-value{text-align:center}
 input:focus,select:focus{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(141,140,255,.35)}
 .seg{display:flex;gap:8px}
 .seg button{flex:1;min-height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.14);cursor:pointer;color:var(--dim);
   background:rgba(255,255,255,.06);font:900 15px 'Nunito',sans-serif}
-.seg button.on{color:#fff;background:linear-gradient(180deg,#a3a2ff,#7472f0);box-shadow:0 3px 0 var(--indigo-dark),inset 0 1.5px 0 rgba(255,255,255,.4)}
+.seg button.on{color:#fff;background:linear-gradient(180deg,#b79cff,#8660f2);box-shadow:0 3px 0 #5b3fc4,inset 0 1.5px 0 rgba(255,255,255,.5)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;min-height:48px}
 .row+.row{border-top:1px solid rgba(255,255,255,.08)}
 .row b{font-weight:800}
@@ -254,6 +283,7 @@ h3.sec{font-size:18px;margin-bottom:4px}
 </style>
 </head>
 <body>
+<div id="sky"></div>
 <div id="app"></div>
 <div id="modal"></div>
 <div id="toast" role="status"></div>
@@ -303,6 +333,13 @@ const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const hm=s=>{const [h,m]=String(s).split(':').map(Number);return (h||0)*60+(m||0)};
 const REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ICON=document.querySelector('link[rel=apple-touch-icon]').href;
+const LI={
+  bed:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v14M3 15h18v4M21 15v-3a3 3 0 00-3-3h-7v6"/><circle cx="7" cy="11" r="2"/></svg>',
+  sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  timer:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="14" r="7"/><path d="M12 14v-3M9 3h6"/></svg>',
+  drop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z"/></svg>',
+  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>'};
+const lab=(i,t)=>`<span class="lab">${LI[i]}${t}</span>`;
 const DAYS=['M','T','W','T','F','S','S'];
 
 function bedMoment(ds){
@@ -346,7 +383,7 @@ const titleOf=l=>TITLES[Math.min(l-1,TITLES.length-1)];
    Tiggy the koala
    ========================================================= */
 let tiggyRenderCount=0;
-function tiggy(state='happy',size=150){
+function tiggyVector(state='happy',size=150){
   const id='tiggy-'+(++tiggyRenderCount);
   const blink=`<g class="tg-eyes"><ellipse cx="52" cy="65" rx="7.5" ry="10" fill="#342c3c"/><ellipse cx="88" cy="65" rx="7.5" ry="10" fill="#342c3c"/><ellipse cx="54" cy="61" rx="2.6" ry="3.2" fill="#fff"/><ellipse cx="90" cy="61" rx="2.6" ry="3.2" fill="#fff"/><path class="tg-lids" d="M43 64q9-12 18 0M79 64q9-12 18 0"/></g>`;
   let eyes=blink, mouth='<path d="M63 91q7 8 14 0" fill="none" stroke="#5a3c43" stroke-width="3" stroke-linecap="round"/>';
@@ -411,6 +448,12 @@ function tiggy(state='happy',size=150){
   </svg>`;
 }
 
+const ART={happy:'art/tiggy-wave.png',cheering:'art/tiggy-wave.png',worried:'art/tiggy-wave.png',sleepy:'art/tiggy-sleeping.png'};
+function tiggy(state='happy',size=150){
+  const sleep=state==='sleepy',w=sleep?Math.round(size*1.5):Math.round(size*1.05),h=sleep?w:Math.round(size*1.6);
+  const fx=state==='cheering'?'<span class="tg-fx f1">✨</span><span class="tg-fx f2">⭐</span>':state==='worried'?'<span class="tg-fx drop">💧</span>':'';
+  return `<div class="tg" style="width:${w}px;height:${h}px"><div class="tg-vec">${tiggyVector(state,size)}</div><img class="tg-img ${state}" src="${ART[state]}" alt="Tiggy the koala" onerror="this.parentNode.querySelector('.tg-vec').style.display='block';this.remove()">${fx}</div>`;
+}
 /* =========================================================
    UI state
    ========================================================= */
@@ -478,25 +521,25 @@ function nav(){
   const b=(v,i,l)=>`<button class="${ui.view===v?'on':''}" data-act="nav" data-to="${v}">${icon[i]}${l}</button>`;
   return `<nav class="bar">${b('home','home','Home')}${b('stats','stats','Stats')}${b('settings','gear','Settings')}</nav>`;
 }
-const brand=()=>`<div class="brand"><img class="appicon" src="${ICON}" alt=""><span class="wordmark">Tuckr</span></div>`;
+const brand=()=>`<div class="brand"><span class="wordmark">Tuckr</span></div>`;
 
 function vOnboarding(){
   const s=ui.obStep,u=S.user;
   const prog=`<div class="chunks">${[0,1,2,3,4].map(i=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div>`;
   let body='';
-  if(s===0) body=`<div class="center"><img class="appicon big" src="${ICON}" alt="Tuckr"><div class="tagline">Sign off • Sleep on time</div>
-      <div class="kipwrap" style="margin-top:14px">${tiggy('happy',150)}</div>
+  if(s===0) body=`<div class="center"><div class="tagline" style="margin-top:0">Sign off • Sleep on time</div>
+      <div class="kipwrap" style="margin-top:10px">${tiggy('happy',170)}</div>
       <h1>Hi, I'm Tiggy. Let's fix your bedtime.</h1>
       <p class="lead">Tuckr turns bedtime into a game. Wind down, lights out, check in, keep the streak.</p></div>
-      <label class="f"><span>What should I call you? (optional)</span><input type="text" data-bind="user.name" value="${esc(u.name)}" maxlength="24" placeholder="Your name" autocomplete="given-name"></label>
+      <label class="f">${lab('user','What should I call you? (optional)')}<input type="text" data-bind="user.name" value="${esc(u.name)}" maxlength="24" placeholder="Your name" autocomplete="given-name"></label>
       <div class="spacer"></div><button class="btn" data-act="ob-next">Let's go</button>`;
-  if(s===1) body=`<div class="center"><div class="kipwrap">${tiggy('sleepy',110)}</div><h1>When do you sleep?</h1><p class="lead">Tiggy will count down to your bedtime.</p></div>
+  if(s===1) body=`<div class="center"><div class="kipwrap">${tiggy('happy',120)}</div><h1>When do you sleep?</h1><p class="lead">Tiggy will count down to your bedtime.</p></div>
       <div class="glass card">
-      <label class="f"><span>Bedtime</span><input type="time" data-bind="user.bedtime" value="${u.bedtime}"></label>
-      <label class="f"><span>Wake time</span><input type="time" data-bind="user.waketime" value="${u.waketime}"></label>
-      <div class="f" style="margin:0"><span style="display:block;margin:0 0 6px 2px;color:var(--dim);font-weight:800;font-size:14px">Start winding down</span>${leadSeg()}</div></div>
+      <label class="f">${lab('bed','Bedtime')}<input type="time" data-bind="user.bedtime" value="${u.bedtime}"></label>
+      <label class="f">${lab('sun','Wake time')}<input type="time" data-bind="user.waketime" value="${u.waketime}"></label>
+      <div class="f" style="margin:0">${lab('timer','Start winding down')}${leadSeg()}</div></div>
       <div class="spacer"></div><button class="btn" data-act="ob-next">Continue</button><button class="link" data-act="ob-back">Back</button>`;
-  if(s===2) body='<div class="center"><div class="kipwrap">'+tiggy('happy',110)+'</div><h1>When do you shower?</h1><p class="lead">Tiggy will remind you every day at your chosen time.</p></div><div class="glass card"><label class="f" style="margin:0"><span>Daily shower time</span><input type="time" data-bind="user.showerTime" value="'+esc(u.showerTime||'08:00')+'"></label><p class="sub" style="margin-top:12px">Change this or turn the reminder off in Settings whenever you like.</p></div><div class="spacer"></div><button class="btn" data-act="ob-next">Continue</button><button class="link" data-act="ob-back">Back</button>';
+  if(s===2) body='<div class="center"><div class="kipwrap">'+tiggy('happy',110)+'</div><h1>When do you shower?</h1><p class="lead">Tiggy will remind you every day at your chosen time.</p></div><div class="glass card"><label class="f" style="margin:0">'+lab('drop','Daily shower time')+'<input type="time" data-bind="user.showerTime" value="'+esc(u.showerTime||'08:00')+'"></label><p class="sub" style="margin-top:12px">Change this or turn the reminder off in Settings whenever you like.</p></div><div class="spacer"></div><button class="btn" data-act="ob-next">Continue</button><button class="link" data-act="ob-back">Back</button>';
   if(s===3) body=`<div class="center"><div class="kipwrap">${tiggy('happy',110)}</div><h1>Want a nudge?</h1>
       <p class="lead">Tuckr can send a reminder when wind-down starts and when it's lights-out. Heads up: browsers only allow this while the tab is open.</p></div>
       <button class="btn btn-indigo" data-act="ob-notif">Turn on reminders</button>
@@ -541,7 +584,7 @@ function vHome(){
     dots+=`<div class="dotcol"><div class="dot ${c}"></div>${DAYS[(d.getDay()+6)%7]}</div>`;
   }
   const lv=levelOf(S.xp),a=lvlStart(lv),b=lvlStart(lv+1),pct=Math.min(100,Math.round((S.xp-a)/(b-a)*100));
-  return `<div class="top">${brand()}<button class="iconbtn" data-act="nav" data-to="settings" aria-label="Settings">${icon.gear}</button></div>
+  return `<div class="top hdr"><span></span>${brand()}<button class="iconbtn round" data-act="nav" data-to="settings" aria-label="Settings">${icon.gear}</button></div>
   <div class="glass card">
     <div class="streak"><div class="flame ${st.current?'':'cold'}">🔥</div>
       <div style="flex:1"><div class="big">${st.current}</div><div class="sub">night streak</div></div>
@@ -647,11 +690,11 @@ function vSettings(){
   const denied=('Notification' in window)&&Notification.permission==='denied';
   return `<div class="top"><h2 style="font-size:28px">Settings</h2></div>
   <div class="glass card">
-    <label class="f"><span>Name</span><input type="text" data-bind="user.name" value="${esc(u.name)}" maxlength="24" placeholder="Your name"></label>
-    <label class="f"><span>Bedtime</span><input type="time" data-bind="user.bedtime" value="${u.bedtime}"></label>
-    <label class="f"><span>Wake time</span><input type="time" data-bind="user.waketime" value="${u.waketime}"></label>
-    <label class="f"><span>Daily shower time</span><input type="time" data-bind="user.showerTime" value="${u.showerTime||'08:00'}"></label>
-    <div class="f" style="margin:0"><span style="display:block;margin:0 0 6px 2px;color:var(--dim);font-weight:800;font-size:14px">Wind-down lead time</span>${leadSeg()}</div>
+    <label class="f">${lab('user','Name')}<input type="text" data-bind="user.name" value="${esc(u.name)}" maxlength="24" placeholder="Your name"></label>
+    <label class="f">${lab('bed','Bedtime')}<input type="time" data-bind="user.bedtime" value="${u.bedtime}"></label>
+    <label class="f">${lab('sun','Wake time')}<input type="time" data-bind="user.waketime" value="${u.waketime}"></label>
+    <label class="f">${lab('drop','Daily shower time')}<input type="time" data-bind="user.showerTime" value="${u.showerTime||'08:00'}"></label>
+    <div class="f" style="margin:0">${lab('timer','Wind-down lead time')}${leadSeg()}</div>
   </div>
   <div class="glass card">
     <div class="row"><div><b>Strict mode</b><small>Tiggy asks if you reopen Tuckr after lights-out</small></div>${sw('settings.strictMode',s.strictMode)}</div>
@@ -892,6 +935,9 @@ setInterval(()=>{
   if(tn%15===0) notifTick();
 },1000);
 
+(function sky(){const el=$('#sky');let h='<svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 019.5 4a.5.5 0 00-.7-.5A9.5 9.5 0 1020.5 15.2a.5.5 0 00-.5-.7z" fill="#ffe8a6"/></svg>';
+  for(let i=0;i<34;i++){const z=1+Math.random()*2.4;h+=`<i style="left:${Math.random()*100}%;top:${Math.random()*70}%;width:${z}px;height:${z}px;animation-delay:${(Math.random()*3.5).toFixed(2)}s"></i>`}
+  el.innerHTML=h})();
 /* boot */
 housekeeping();
 ui.view=S.onboardingDone?'home':'onboarding';
