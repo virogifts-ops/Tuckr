@@ -117,13 +117,13 @@ nav.bar button.on{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,
 .bar-fill{height:100%;border-radius:99px;background:linear-gradient(180deg,#ffe07a,var(--yellow));box-shadow:inset 0 2px 0 rgba(255,255,255,.5);transition:width .8s cubic-bezier(.2,.9,.3,1)}
 .bar-fill.g{background:linear-gradient(180deg,#a6f59b,var(--green))}
 
-/* ---------- Kip ---------- */
+/* ---------- Tiggy ---------- */
 .kipwrap{display:flex;justify-content:center}
-.kip{display:block;overflow:visible}
-.kip.sleepy{animation:snooze 4s ease-in-out infinite}
-.kip.happy{animation:bob 3s ease-in-out infinite}
-.kip.cheering{animation:cheer .7s ease-in-out infinite}
-.kip.worried{animation:fret 1.6s ease-in-out infinite}
+.tiggy{display:block;overflow:visible}
+.tiggy.sleepy{animation:snooze 4s ease-in-out infinite}
+.tiggy.happy{animation:bob 3s ease-in-out infinite}
+.tiggy.cheering{animation:cheer .7s ease-in-out infinite}
+.tiggy.worried{animation:fret 1.6s ease-in-out infinite}
 @keyframes snooze{50%{transform:scale(1.04) translateY(2px)}}
 @keyframes bob{50%{transform:translateY(-6px) rotate(-2deg)}}
 @keyframes cheer{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-14px) rotate(4deg)}}
@@ -336,9 +336,9 @@ const lvlStart=l=>20*(l-1)*(l-1);
 const titleOf=l=>TITLES[Math.min(l-1,TITLES.length-1)];
 
 /* =========================================================
-   Kip the koala
+   Tiggy the koala
    ========================================================= */
-function kip(state='happy',size=150){
+function tiggy(state='happy',size=150){
   const ink='#34334f',fur='#b9c2df',dark='#8995bd';
   let eyes='',mouth='',arms='',extras='';
   if(state==='sleepy'){
@@ -358,20 +358,20 @@ function kip(state='happy',size=150){
     eyes='<ellipse cx="51" cy="60" rx="4.5" ry="6" fill="'+ink+'"/><ellipse cx="89" cy="60" rx="4.5" ry="6" fill="'+ink+'"/><circle cx="52.5" cy="58" r="1.6" fill="#fff"/><circle cx="90.5" cy="58" r="1.6" fill="#fff"/>';
     mouth='<path d="M64 80q7 8 14 0" fill="none" stroke="'+ink+'" stroke-width="3.5" stroke-linecap="round"/>';
   }
-  return `<svg class="kip ${state}" width="${size}" height="${size}" viewBox="0 0 140 140" role="img" aria-label="Kip the koala looking ${state}">
+  return `<svg class="tiggy ${state}" width="${size}" height="${size}" viewBox="0 0 140 140" role="img" aria-label="Tiggy the koala looking ${state}">
     <defs>
-      <radialGradient id="kip-fur" cx="34%" cy="22%" r="82%"><stop offset="0" stop-color="#edf0ff"/><stop offset=".58" stop-color="${fur}"/><stop offset="1" stop-color="${dark}"/></radialGradient>
-      <radialGradient id="kip-ear" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="#f7c7d2"/><stop offset="1" stop-color="#d99eaf"/></radialGradient>
-      <linearGradient id="kip-belly" x2="0" y2="1"><stop stop-color="#f8f7ff"/><stop offset="1" stop-color="#dce2f5"/></linearGradient>
+      <radialGradient id="tiggy-fur" cx="34%" cy="22%" r="82%"><stop offset="0" stop-color="#edf0ff"/><stop offset=".58" stop-color="${fur}"/><stop offset="1" stop-color="${dark}"/></radialGradient>
+      <radialGradient id="tiggy-ear" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="#f7c7d2"/><stop offset="1" stop-color="#d99eaf"/></radialGradient>
+      <linearGradient id="tiggy-belly" x2="0" y2="1"><stop stop-color="#f8f7ff"/><stop offset="1" stop-color="#dce2f5"/></linearGradient>
     </defs>
     <ellipse cx="70" cy="126" rx="34" ry="6" fill="#080d22" opacity=".22"/>
     ${arms}
-    <ellipse cx="70" cy="111" rx="34" ry="27" fill="url(#kip-fur)"/>
-    <ellipse cx="70" cy="111" rx="19" ry="17" fill="url(#kip-belly)"/>
-    <circle cx="28" cy="43" r="25" fill="url(#kip-fur)"/><circle cx="112" cy="43" r="25" fill="url(#kip-fur)"/>
-    <circle cx="28" cy="43" r="15" fill="url(#kip-ear)"/><circle cx="112" cy="43" r="15" fill="url(#kip-ear)"/>
-    <ellipse cx="70" cy="67" rx="48" ry="46" fill="url(#kip-fur)"/>
-    <ellipse cx="70" cy="83" rx="27" ry="20" fill="url(#kip-belly)"/>
+    <ellipse cx="70" cy="111" rx="34" ry="27" fill="url(#tiggy-fur)"/>
+    <ellipse cx="70" cy="111" rx="19" ry="17" fill="url(#tiggy-belly)"/>
+    <circle cx="28" cy="43" r="25" fill="url(#tiggy-fur)"/><circle cx="112" cy="43" r="25" fill="url(#tiggy-fur)"/>
+    <circle cx="28" cy="43" r="15" fill="url(#tiggy-ear)"/><circle cx="112" cy="43" r="15" fill="url(#tiggy-ear)"/>
+    <ellipse cx="70" cy="67" rx="48" ry="46" fill="url(#tiggy-fur)"/>
+    <ellipse cx="70" cy="83" rx="27" ry="20" fill="url(#tiggy-belly)"/>
     <ellipse cx="43" cy="76" rx="8" ry="5" fill="#f39eaf" opacity=".42"/><ellipse cx="97" cy="76" rx="8" ry="5" fill="#f39eaf" opacity=".42"/>
     ${eyes}
     <ellipse cx="70" cy="72" rx="11" ry="14" fill="#454963"/><ellipse cx="66" cy="66" rx="3.5" ry="2.5" fill="#fff" opacity=".65"/>
@@ -454,24 +454,24 @@ function vOnboarding(){
   const prog=`<div class="chunks">${[0,1,2,3,4].map(i=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div>`;
   let body='';
   if(s===0) body=`<div class="center"><img class="appicon big" src="${ICON}" alt="Tuckr"><div class="tagline">Sign off • Sleep on time</div>
-      <div class="kipwrap" style="margin-top:14px">${kip('happy',150)}</div>
-      <h1>Hi, I'm Kip. Let's fix your bedtime.</h1>
+      <div class="kipwrap" style="margin-top:14px">${tiggy('happy',150)}</div>
+      <h1>Hi, I'm Tiggy. Let's fix your bedtime.</h1>
       <p class="lead">Tuckr turns bedtime into a game. Wind down, lights out, check in, keep the streak.</p></div>
       <label class="f"><span>What should I call you? (optional)</span><input type="text" data-bind="user.name" value="${esc(u.name)}" maxlength="24" placeholder="Your name" autocomplete="given-name"></label>
       <div class="spacer"></div><button class="btn" data-act="ob-next">Let's go</button>`;
-  if(s===1) body=`<div class="center"><div class="kipwrap">${kip('sleepy',110)}</div><h1>When do you sleep?</h1><p class="lead">Kip will count down to your bedtime.</p></div>
+  if(s===1) body=`<div class="center"><div class="kipwrap">${tiggy('sleepy',110)}</div><h1>When do you sleep?</h1><p class="lead">Tiggy will count down to your bedtime.</p></div>
       <div class="glass card">
       <label class="f"><span>Bedtime</span><input type="time" data-bind="user.bedtime" value="${u.bedtime}"></label>
       <label class="f"><span>Wake time</span><input type="time" data-bind="user.waketime" value="${u.waketime}"></label>
       <div class="f" style="margin:0"><span style="display:block;margin:0 0 6px 2px;color:var(--dim);font-weight:800;font-size:14px">Start winding down</span>${leadSeg()}</div></div>
       <div class="spacer"></div><button class="btn" data-act="ob-next">Continue</button><button class="link" data-act="ob-back">Back</button>`;
-  if(s===2) body='<div class="center"><div class="kipwrap">'+kip('happy',110)+'</div><h1>When do you shower?</h1><p class="lead">Kip will remind you every day at your chosen time.</p></div><div class="glass card"><label class="f" style="margin:0"><span>Daily shower time</span><input type="time" data-bind="user.showerTime" value="'+esc(u.showerTime||'08:00')+'"></label><p class="sub" style="margin-top:12px">Change this or turn the reminder off in Settings whenever you like.</p></div><div class="spacer"></div><button class="btn" data-act="ob-next">Continue</button><button class="link" data-act="ob-back">Back</button>';
-  if(s===3) body=`<div class="center"><div class="kipwrap">${kip('happy',110)}</div><h1>Want a nudge?</h1>
+  if(s===2) body='<div class="center"><div class="kipwrap">'+tiggy('happy',110)+'</div><h1>When do you shower?</h1><p class="lead">Tiggy will remind you every day at your chosen time.</p></div><div class="glass card"><label class="f" style="margin:0"><span>Daily shower time</span><input type="time" data-bind="user.showerTime" value="'+esc(u.showerTime||'08:00')+'"></label><p class="sub" style="margin-top:12px">Change this or turn the reminder off in Settings whenever you like.</p></div><div class="spacer"></div><button class="btn" data-act="ob-next">Continue</button><button class="link" data-act="ob-back">Back</button>';
+  if(s===3) body=`<div class="center"><div class="kipwrap">${tiggy('happy',110)}</div><h1>Want a nudge?</h1>
       <p class="lead">Tuckr can send a reminder when wind-down starts and when it's lights-out. Heads up: browsers only allow this while the tab is open.</p></div>
       <button class="btn btn-indigo" data-act="ob-notif">Turn on reminders</button>
       <button class="btn btn-glass" data-act="ob-skipnotif">Maybe later</button><div class="spacer"></div><button class="link" data-act="ob-back">Back</button>`;
-  if(s===4) body=`<div class="center"><div class="kipwrap">${kip('cheering',130)}</div><h1>One pro tip</h1>
-      <p class="lead">Also set your phone's built-in Bedtime alarm as a backup. Kip is good, but he can't switch your phone off.</p></div>
+  if(s===4) body=`<div class="center"><div class="kipwrap">${tiggy('cheering',130)}</div><h1>One pro tip</h1>
+      <p class="lead">Also set your phone's built-in Bedtime alarm as a backup. Tiggy is good, but he can't switch your phone off.</p></div>
       <div class="spacer"></div><button class="btn" data-act="ob-finish">Done, take me home</button><button class="link" data-act="ob-back">Back</button>`;
   return `<div class="ob">${prog}${body}</div>`;
 }
@@ -498,7 +498,7 @@ function vHome(){
   let line;
   if(st.current>=2&&st.current===st.best) line='One more night and you beat your record!';
   else if(st.current>0) line=`You're on a ${st.current}-night streak! 🔥`;
-  else line='Kip believes in you.';
+  else line='Tiggy believes in you.';
   if(m.p==='before'||m.p==='wind') sub=line;
   if(m.p==='done'&&!sub) sub=line;
 
@@ -517,7 +517,7 @@ function vHome(){
       <div style="text-align:right"><div class="chip">🏆 Best ${st.best}</div><div style="height:6px"></div><div class="chip">❄️ ${st.freezes}</div></div></div>
     <div class="dots">${dots}</div>
   </div>
-  <div class="kipwrap">${kip(kipState,150)}</div>
+  <div class="kipwrap">${tiggy(kipState,150)}</div>
   <div class="say">${say}${sub?`<small>${sub}</small>`:''}</div>
   ${cta}
   <div class="glass card"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b style="font-size:17px;font-weight:900">Shower time</b><div class="sub">Daily · ${S.user.showerTime||'08:00'}</div></div><div style="text-align:right"><b style="font-size:24px;font-weight:900">${fmtDur(nextShower(now)-now)}</b><div class="sub">until your shower</div></div></div></div>
@@ -535,7 +535,7 @@ function ringHTML(done){
 function vWind(){
   const n=ensureNight(currentNightDate()),done=n.checks.length;
   return `<div class="winhead"><div class="sub">Bedtime ${S.user.bedtime}</div><div class="count" id="wd-count">--:--</div><div class="sub" id="wd-sub">until bedtime</div></div>
-  <div class="ringrow glass card" style="padding:14px"><div class="ring" id="ring">${ringHTML(done)}</div><div><b style="font-size:18px;font-weight:900">Wind-down checklist</b><div class="sub">Tick them off. Kip's watching.</div></div></div>
+  <div class="ringrow glass card" style="padding:14px"><div class="ring" id="ring">${ringHTML(done)}</div><div><b style="font-size:18px;font-weight:900">Wind-down checklist</b><div class="sub">Tick them off. Tiggy's watching.</div></div></div>
   ${CHECKS.map((c,i)=>`<button class="check ${n.checks.includes(i)?'on':''}" data-act="check" data-i="${i}"><span class="em">${c[0]}</span><span class="lbl" style="flex:1">${c[1]}</span><span class="box">✓</span></button>`).join('')}
   <div class="breathe"><div class="orb"></div><div id="breath-txt">breathe in…</div></div>
   <button class="btn btn-indigo" data-act="ready">I'm ready for bed</button>
@@ -553,27 +553,27 @@ function updateWindCount(){
 function vLights(){
   const n=getNight(currentNightDate()),name=S.user.name.trim();
   const who=name?esc(name):'legend';
-  if(ui.lightsFinal) return `<div class="lights"><div class="stars" id="stars"></div><div class="kipwrap">${kip('sleepy',150)}</div>
-    <h1>Now put the phone down.</h1><p>${n&&n.status==='missed'?'Rest up. Tomorrow is a fresh start.':'Sweet dreams. Kip will see you in the morning.'}</p></div>`;
-  return `<div class="lights"><div class="stars" id="stars"></div><div class="kipwrap">${kip('sleepy',160)}</div>
-    <h1>Lights out, ${who}. 🌙</h1><p>Sweet dreams. Kip will see you in the morning.</p>
+  if(ui.lightsFinal) return `<div class="lights"><div class="stars" id="stars"></div><div class="kipwrap">${tiggy('sleepy',150)}</div>
+    <h1>Now put the phone down.</h1><p>${n&&n.status==='missed'?'Rest up. Tomorrow is a fresh start.':'Sweet dreams. Tiggy will see you in the morning.'}</p></div>`;
+  return `<div class="lights"><div class="stars" id="stars"></div><div class="kipwrap">${tiggy('sleepy',160)}</div>
+    <h1>Lights out, ${who}. 🌙</h1><p>Sweet dreams. Tiggy will see you in the morning.</p>
     <button class="btn btn-indigo" data-act="goodnight">Goodnight</button></div>`;
 }
 
 function vCheckin(){
   if(ui.result){
     const r=ui.result;
-    if(r.ok) return `<div class="center result"><div class="kipwrap" style="margin-top:20px">${kip('cheering',170)}</div>
+    if(r.ok) return `<div class="center result"><div class="kipwrap" style="margin-top:20px">${tiggy('cheering',170)}</div>
       <h1>${r.streak}-night streak! 🔥</h1><div class="xp">+${r.xp} XP</div>
       ${r.leveled?`<p class="lead" style="color:var(--yellow)">⭐ Level up! You're now ${titleOf(levelOf(S.xp))}.</p>`:''}
       ${r.freezeEarned?`<p class="lead">You earned a streak freeze ❄️</p>`:''}
-      <p class="lead">Kip is so proud of you.</p><button class="btn" data-act="ck-continue">Continue</button></div>`;
-    return `<div class="center result"><div class="kipwrap" style="margin-top:20px">${kip('worried',170)}</div>
+      <p class="lead">Tiggy is so proud of you.</p><button class="btn" data-act="ck-continue">Continue</button></div>`;
+    return `<div class="center result"><div class="kipwrap" style="margin-top:20px">${tiggy('worried',170)}</div>
       <h1>${r.freezeUsed?'Streak freeze used ❄️':'Missed one.'}</h1>
       <p class="lead">${r.freezeUsed?`Your ${r.streak}-night streak is safe. No drama.`:"No drama — tonight's a fresh start."}</p>
       <button class="btn btn-indigo" data-act="ck-continue">Continue</button></div>`;
   }
-  return `<div class="center" style="padding-top:20px"><div class="kipwrap">${kip('happy',170)}</div>
+  return `<div class="center" style="padding-top:20px"><div class="kipwrap">${tiggy('happy',170)}</div>
     <h1>Good morning!</h1><p class="lead">Did you put the phone down on time last night?</p></div>
     <button class="btn" data-act="ck-yes">Yes! 🎉</button><button class="btn btn-glass" data-act="ck-no">No 😔</button>`;
 }
@@ -623,7 +623,7 @@ function vSettings(){
     <div class="f" style="margin:0"><span style="display:block;margin:0 0 6px 2px;color:var(--dim);font-weight:800;font-size:14px">Wind-down lead time</span>${leadSeg()}</div>
   </div>
   <div class="glass card">
-    <div class="row"><div><b>Strict mode</b><small>Kip asks if you reopen Tuckr after lights-out</small></div>${sw('settings.strictMode',s.strictMode)}</div>
+    <div class="row"><div><b>Strict mode</b><small>Tiggy asks if you reopen Tuckr after lights-out</small></div>${sw('settings.strictMode',s.strictMode)}</div>
     <div class="row"><div><b>Notifications</b><small>${denied?'Blocked in your browser settings':'Reminders while this tab is open'}</small></div>${sw('settings.notifications',s.notifications)}</div>
     <div class="row"><div><b>Shower reminder</b><small>Daily at ${u.showerTime||'08:00'}</small></div>${sw('settings.showerReminder',s.showerReminder!==false)}</div>
   </div>
@@ -631,7 +631,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Kip asks if you're really asleep. Three peeks in one night counts as a miss.</p>
+    <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
     <button class="btn btn-glass" style="margin:10px 0" data-act="export">Export JSON</button>
@@ -698,9 +698,9 @@ function notifTick(){
   if(!S.onboardingDone||!S.settings.notifications||!('Notification' in window)||Notification.permission!=='granted') return;
   const now=new Date(),ds=currentNightDate(now),n=getNight(ds);
   const name=S.user.name.trim()||'legend';
-  if(S.settings.showerReminder!==false){const at=new Date(now),p=String(S.user.showerTime||'08:00').split(':').map(Number);at.setHours(p[0]||0,p[1]||0,0,0);const key=ymd(now)+'s',diff=now-at;if(diff>=0&&diff<5*60000&&!fired[key]){fired[key]=1;try{localStorage.setItem('tukr.fired',JSON.stringify(fired))}catch(e){}notify('Shower time 🚿',`Kip says it is time for your shower, ${name}.`);}}
+  if(S.settings.showerReminder!==false){const at=new Date(now),p=String(S.user.showerTime||'08:00').split(':').map(Number);at.setHours(p[0]||0,p[1]||0,0,0);const key=ymd(now)+'s',diff=now-at;if(diff>=0&&diff<5*60000&&!fired[key]){fired[key]=1;try{localStorage.setItem('tukr.fired',JSON.stringify(fired))}catch(e){}notify('Shower time 🚿',`Tiggy says it is time for your shower, ${name}.`);}}
   if(n&&['sleeping','success','missed'].includes(n.status)) return;
-  const jobs=[['w',windStart(ds),'Wind-down time 🌙',`Kip says it's time to start winding down, ${name}.`],
+  const jobs=[['w',windStart(ds),'Wind-down time 🌙',`Tiggy says it's time to start winding down, ${name}.`],
               ['b',bedMoment(ds),`Lights out, ${name}. 🌙`,'Time to put the phone down.']];
   for(const [k,t,title,body] of jobs){
     const key=ds+k,diff=now-t;
@@ -730,13 +730,13 @@ function checkReturn(){
   const now=new Date(),ds=currentNightDate(now),n=getNight(ds);
   if(!n||n.status!=='sleeping'||!n.lightsOutAt||n.skipMorning) return;
   if(now>=wakeMoment(ds)||now-new Date(n.lightsOutAt)<120000) return;
-  openModal(`<div class="mcard glass"><div class="kipwrap">${kip('worried',110)}</div>
+  openModal(`<div class="mcard glass"><div class="kipwrap">${tiggy('worried',110)}</div>
     <h2>Hey, you're back.</h2><p>Did you actually go to sleep?</p>
     <button class="btn btn-glass" data-act="m-peek">Just checking the time</button>
     <button class="btn btn-red" style="margin:0" data-act="m-up">No, I'm still up 😬</button></div>`);
 }
 function missedModal(msg){
-  openModal(`<div class="mcard glass"><div class="kipwrap">${kip('worried',110)}</div>
+  openModal(`<div class="mcard glass"><div class="kipwrap">${tiggy('worried',110)}</div>
     <h2>Missed one.</h2><p>${msg}</p>
     <button class="btn btn-indigo" data-act="m-restart">Restart wind-down</button>
     <button class="btn btn-glass" style="margin:0" data-act="m-close">Close</button></div>`);
@@ -805,7 +805,7 @@ const A={
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Backup downloaded');
   },
   import:()=>$('#imp').click(),
-  'reset-ask':()=>openModal(`<div class="mcard glass"><div class="kipwrap">${kip('worried',100)}</div><h2>Reset everything?</h2>
+  'reset-ask':()=>openModal(`<div class="mcard glass"><div class="kipwrap">${tiggy('worried',100)}</div><h2>Reset everything?</h2>
     <p>Your streak, XP and history will be gone. Consider exporting first.</p>
     <button class="btn btn-red" data-act="reset-do">Yes, reset</button><button class="btn btn-glass" style="margin:0" data-act="m-close2">Cancel</button></div>`),
   'm-close2':()=>closeModal(),
