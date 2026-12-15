@@ -117,20 +117,27 @@ nav.bar button.on{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,
 .bar-fill{height:100%;border-radius:99px;background:linear-gradient(180deg,#ffe07a,var(--yellow));box-shadow:inset 0 2px 0 rgba(255,255,255,.5);transition:width .8s cubic-bezier(.2,.9,.3,1)}
 .bar-fill.g{background:linear-gradient(180deg,#a6f59b,var(--green))}
 
-/* ---------- Tiggy ---------- */
-.kipwrap{display:flex;justify-content:center}
-.tiggy{display:block;overflow:visible}
-.tiggy.sleepy{animation:snooze 4s ease-in-out infinite}
-.tiggy.happy{animation:bob 3s ease-in-out infinite}
-.tiggy.cheering{animation:cheer .7s ease-in-out infinite}
-.tiggy.worried{animation:fret 1.6s ease-in-out infinite}
-@keyframes snooze{50%{transform:scale(1.04) translateY(2px)}}
-@keyframes bob{50%{transform:translateY(-6px) rotate(-2deg)}}
-@keyframes cheer{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-14px) rotate(4deg)}}
-@keyframes fret{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
-.zz{font:900 14px 'Nunito',sans-serif;fill:#cfd5ff;animation:zfloat 3s ease-in-out infinite;opacity:0}
-.zz:nth-of-type(2){animation-delay:1s}
-@keyframes zfloat{0%{opacity:0;transform:translate(0,6px)}30%{opacity:1}100%{opacity:0;transform:translate(8px,-16px)}}
+/* ---------- Tiggy: soft 3D storybook koala ---------- */
+.kipwrap{display:flex;justify-content:center;align-items:flex-end;perspective:900px;isolation:isolate}
+.tiggy{display:block;overflow:visible;transform-origin:50% 90%;filter:drop-shadow(0 9px 10px rgba(8,8,28,.22));}
+.tiggy.happy{animation:tiggy-breathe 3.8s ease-in-out infinite}
+.tiggy.sleepy{animation:tiggy-snooze 4.8s ease-in-out infinite}
+.tiggy.cheering{animation:tiggy-cheer 1.05s cubic-bezier(.3,.7,.2,1) infinite}
+.tiggy.worried{animation:tiggy-worry 2.2s ease-in-out infinite}
+.tiggy .tg-ear-left{transform-origin:28px 49px;animation:ear-left 4.6s ease-in-out infinite}
+.tiggy .tg-ear-right{transform-origin:112px 49px;animation:ear-right 4.6s ease-in-out infinite}
+.tiggy .tg-lids{fill:#d5c9c8;stroke:#594c5b;stroke-width:2;opacity:0;transform-origin:center;animation:tiggy-blink 5.2s infinite}
+.tiggy.sleepy .tg-lids{opacity:0}
+.tiggy .tg-zzz{animation:tiggy-zzz 3.4s ease-in-out infinite;opacity:0}
+@keyframes tiggy-breathe{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-1deg)}}
+@keyframes tiggy-snooze{0%,100%{transform:translateY(1px) scale(1)}50%{transform:translateY(3px) scale(1.025)}}
+@keyframes tiggy-cheer{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-11px) rotate(3deg)}}
+@keyframes tiggy-worry{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}}
+@keyframes ear-left{0%,90%,100%{transform:rotate(0)}94%{transform:rotate(-4deg)}}
+@keyframes ear-right{0%,90%,100%{transform:rotate(0)}94%{transform:rotate(4deg)}}
+@keyframes tiggy-blink{0%,43%,46%,100%{opacity:0}44%,45%{opacity:1}}
+@keyframes tiggy-zzz{0%{opacity:0;transform:translate(0,6px)}25%{opacity:1}100%{opacity:0;transform:translate(9px,-18px)}}
+@media(prefers-reduced-motion:reduce){.tiggy,.tiggy *{animation:none!important}}
 .say{text-align:center;font-weight:800;font-size:17px;margin:10px 4px 18px;color:var(--ink);text-wrap:balance}
 .say small{display:block;color:var(--dim);font-size:14px;margin-top:6px;font-weight:700}
 
@@ -338,45 +345,69 @@ const titleOf=l=>TITLES[Math.min(l-1,TITLES.length-1)];
 /* =========================================================
    Tiggy the koala
    ========================================================= */
+let tiggyRenderCount=0;
 function tiggy(state='happy',size=150){
-  const ink='#34334f',fur='#b9c2df',dark='#8995bd';
-  let eyes='',mouth='',arms='',extras='';
+  const id='tiggy-'+(++tiggyRenderCount);
+  const blink=`<g class="tg-eyes"><ellipse cx="52" cy="65" rx="7.5" ry="10" fill="#342c3c"/><ellipse cx="88" cy="65" rx="7.5" ry="10" fill="#342c3c"/><ellipse cx="54" cy="61" rx="2.6" ry="3.2" fill="#fff"/><ellipse cx="90" cy="61" rx="2.6" ry="3.2" fill="#fff"/><path class="tg-lids" d="M43 64q9-12 18 0M79 64q9-12 18 0"/></g>`;
+  let eyes=blink, mouth='<path d="M63 91q7 8 14 0" fill="none" stroke="#5a3c43" stroke-width="3" stroke-linecap="round"/>';
+  let arms='<path d="M43 119q-17 5-18 25M97 119q17 5 18 25" fill="none" stroke="#aeb0b9" stroke-width="15" stroke-linecap="round"/>';
+  let extras='';
   if(state==='sleepy'){
-    eyes='<path d="M43 61q7 7 14 0M83 61q7 7 14 0" fill="none" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/>';
-    mouth='<path d="M64 82q6 4 12 0" fill="none" stroke="'+ink+'" stroke-width="3.5" stroke-linecap="round"/>';
-    extras='<text class="zz" x="106" y="32">z</text><text class="zz" x="114" y="20">Z</text>';
+    eyes='<path d="M43 66q9 8 18 0M79 66q9 8 18 0" fill="none" stroke="#514450" stroke-width="4" stroke-linecap="round"/>';
+    mouth='<path d="M64 91q6 4 12 0" fill="none" stroke="#76545a" stroke-width="3" stroke-linecap="round"/>';
+    extras='<g class="tg-zzz" fill="#d9d1ff" font-family="Georgia,serif" font-weight="bold"><text x="111" y="38">z</text><text x="120" y="24">Z</text></g>';
   }else if(state==='worried'){
-    eyes='<ellipse cx="51" cy="60" rx="4.5" ry="6" fill="'+ink+'"/><ellipse cx="89" cy="60" rx="4.5" ry="6" fill="'+ink+'"/><path d="M42 49l14 4M98 49l-14 4" stroke="'+ink+'" stroke-width="3.5" stroke-linecap="round"/>';
-    mouth='<path d="M66 84q6-8 12 0" fill="none" stroke="'+ink+'" stroke-width="3.5" stroke-linecap="round"/>';
-    extras='<path d="M111 38q8 12 0 17q-8-5 0-17z" fill="#83d8f5"/>';
+    eyes='<ellipse cx="52" cy="66" rx="6" ry="8" fill="#342c3c"/><ellipse cx="88" cy="66" rx="6" ry="8" fill="#342c3c"/><path d="M43 51l15 4M97 51l-15 4" stroke="#74616c" stroke-width="3.5" stroke-linecap="round"/>';
+    mouth='<path d="M64 94q6-9 12 0" fill="none" stroke="#76545a" stroke-width="3" stroke-linecap="round"/>';
+    extras='<path d="M112 43q9 13 0 18q-9-5 0-18z" fill="#a8e4ef"/>';
   }else if(state==='cheering'){
-    eyes='<path d="M43 61q7-10 14 0M83 61q7-10 14 0" fill="none" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/>';
-    mouth='<path d="M62 78q9 18 18 0z" fill="#49364f"/><path d="M67 88q5 3 9 0" fill="none" stroke="#ff9eae" stroke-width="3" stroke-linecap="round"/>';
-    arms='<path d="M34 92q-19-2-19-24M106 92q19-2 19-24" fill="none" stroke="'+dark+'" stroke-width="13" stroke-linecap="round"/>';
-    extras='<path d="M22 35l4-8 4 8 8 4-8 4-4 8-4-8-8-4zM111 25l3-6 3 6 6 3-6 3-3 6-3-6-6-3z" fill="#ffe28a"/>';
-  }else{
-    eyes='<ellipse cx="51" cy="60" rx="4.5" ry="6" fill="'+ink+'"/><ellipse cx="89" cy="60" rx="4.5" ry="6" fill="'+ink+'"/><circle cx="52.5" cy="58" r="1.6" fill="#fff"/><circle cx="90.5" cy="58" r="1.6" fill="#fff"/>';
-    mouth='<path d="M64 80q7 8 14 0" fill="none" stroke="'+ink+'" stroke-width="3.5" stroke-linecap="round"/>';
+    eyes='<path d="M43 66q9-13 18 0M79 66q9-13 18 0" fill="none" stroke="#514450" stroke-width="4" stroke-linecap="round"/>';
+    mouth='<path d="M60 87q10 20 20 0z" fill="#563b48"/><path d="M67 98q4 3 8 0" fill="none" stroke="#ee9aa8" stroke-width="3" stroke-linecap="round"/>';
+    arms='<path d="M43 119q-25 0-26-35M97 119q25 0 26-35" fill="none" stroke="#aeb0b9" stroke-width="15" stroke-linecap="round"/>';
+    extras='<path d="M16 49l4-9 4 9 9 4-9 4-4 9-4-9-9-4zM112 34l3-7 3 7 7 3-7 3-3 7-3-7-7-3z" fill="#ffe5a0"/>';
   }
-  return `<svg class="tiggy ${state}" width="${size}" height="${size}" viewBox="0 0 140 140" role="img" aria-label="Tiggy the koala looking ${state}">
+  return `<svg class="tiggy ${state}" width="${size}" height="${Math.round(size*1.18)}" viewBox="0 0 140 165" role="img" aria-label="Tiggy the koala, ${state}">
     <defs>
-      <radialGradient id="tiggy-fur" cx="34%" cy="22%" r="82%"><stop offset="0" stop-color="#edf0ff"/><stop offset=".58" stop-color="${fur}"/><stop offset="1" stop-color="${dark}"/></radialGradient>
-      <radialGradient id="tiggy-ear" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="#f7c7d2"/><stop offset="1" stop-color="#d99eaf"/></radialGradient>
-      <linearGradient id="tiggy-belly" x2="0" y2="1"><stop stop-color="#f8f7ff"/><stop offset="1" stop-color="#dce2f5"/></linearGradient>
+      <radialGradient id="${id}-fur" cx="34%" cy="22%" r="82%"><stop stop-color="#fff9f1"/><stop offset=".42" stop-color="#d7d0cc"/><stop offset=".78" stop-color="#aaa8b2"/><stop offset="1" stop-color="#777889"/></radialGradient>
+      <radialGradient id="${id}-ear" cx="50%" cy="45%" r="70%"><stop stop-color="#ffd5cf"/><stop offset=".7" stop-color="#e9aeb1"/><stop offset="1" stop-color="#c98e9c"/></radialGradient>
+      <radialGradient id="${id}-muzzle" cx="50%" cy="25%" r="80%"><stop stop-color="#fffaf1"/><stop offset="1" stop-color="#e8dcd4"/></radialGradient>
+      <linearGradient id="${id}-robe" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#d9c5ff"/><stop offset=".42" stop-color="#a88cda"/><stop offset="1" stop-color="#73599f"/></linearGradient>
+      <linearGradient id="${id}-robeLight" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f0e4ff"/><stop offset="1" stop-color="#b49bdf"/></linearGradient>
+      <radialGradient id="${id}-nose" cx="30%" cy="20%" r="80%"><stop stop-color="#8e7882"/><stop offset=".55" stop-color="#594c5b"/><stop offset="1" stop-color="#302b3a"/></radialGradient>
+      <filter id="${id}-shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+      <filter id="${id}-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation=".7"/></filter>
     </defs>
-    <ellipse cx="70" cy="126" rx="34" ry="6" fill="#080d22" opacity=".22"/>
+    <ellipse cx="70" cy="157" rx="34" ry="5" fill="#090d24" opacity=".26" filter="url(#${id}-shadow)"/>
+    <!-- fluffy ears -->
+    <g class="tg-ear-left"><ellipse cx="28" cy="49" rx="26" ry="29" fill="url(#${id}-fur)"/><ellipse cx="28" cy="49" rx="17" ry="20" fill="url(#${id}-ear)"/><path d="M11 34q-8 12-2 24M18 25q-5 5-6 12M37 27q8 8 8 17" fill="none" stroke="#fff" stroke-opacity=".48" stroke-width="2.2" stroke-linecap="round"/></g>
+    <g class="tg-ear-right"><ellipse cx="112" cy="49" rx="26" ry="29" fill="url(#${id}-fur)"/><ellipse cx="112" cy="49" rx="17" ry="20" fill="url(#${id}-ear)"/><path d="M95 34q-8 12-2 24M102 25q-5 5-6 12M121 27q8 8 8 17" fill="none" stroke="#fff" stroke-opacity=".48" stroke-width="2.2" stroke-linecap="round"/></g>
+    <!-- feet and soft rounded body -->
+    <ellipse cx="51" cy="149" rx="16" ry="9" fill="#8e8b98"/><ellipse cx="89" cy="149" rx="16" ry="9" fill="#8e8b98"/>
+    <path d="M39 103q-4 14-3 35q4 10 34 10q30 0 34-10q1-22-4-35z" fill="url(#${id}-fur)"/>
+    <ellipse cx="70" cy="127" rx="19" ry="17" fill="url(#${id}-muzzle)" opacity=".95"/>
+    <!-- arms behind robe -->
     ${arms}
-    <ellipse cx="70" cy="111" rx="34" ry="27" fill="url(#tiggy-fur)"/>
-    <ellipse cx="70" cy="111" rx="19" ry="17" fill="url(#tiggy-belly)"/>
-    <circle cx="28" cy="43" r="25" fill="url(#tiggy-fur)"/><circle cx="112" cy="43" r="25" fill="url(#tiggy-fur)"/>
-    <circle cx="28" cy="43" r="15" fill="url(#tiggy-ear)"/><circle cx="112" cy="43" r="15" fill="url(#tiggy-ear)"/>
-    <ellipse cx="70" cy="67" rx="48" ry="46" fill="url(#tiggy-fur)"/>
-    <ellipse cx="70" cy="83" rx="27" ry="20" fill="url(#tiggy-belly)"/>
-    <ellipse cx="43" cy="76" rx="8" ry="5" fill="#f39eaf" opacity=".42"/><ellipse cx="97" cy="76" rx="8" ry="5" fill="#f39eaf" opacity=".42"/>
+    <!-- plush dressing gown -->
+    <path d="M43 101q-18 7-23 31l8 21q11 5 26-1l16-18 16 18q15 6 26 1l8-21q-5-24-23-31q-11-8-26-8t-28 8z" fill="url(#${id}-robe)" stroke="#745d9d" stroke-opacity=".45" stroke-width="1.4"/>
+    <path d="M43 103q-9 11-12 29l8 14q10 1 18-5l13-18-12-20z" fill="url(#${id}-robeLight)"/>
+    <path d="M97 103q9 11 12 29l-8 14q-10 1-18-5L70 123l12-20z" fill="#9478c5"/>
+    <path d="M52 104q18 15 18 19q0-4 18-19l-7-9H59z" fill="#eadfff" opacity=".9"/>
+    <path d="M53 111q-9 13-7 25M87 111q9 13 7 25" fill="none" stroke="#f0e5ff" stroke-width="2" stroke-opacity=".5" stroke-linecap="round"/>
+    <!-- star embroidery -->
+    <g fill="#ffe9a8" stroke="#fff4d1" stroke-width=".6"><path d="M43 126l2.5 5 5.5.8-4 3.8 1 5.4-5-2.6-5 2.6 1-5.4-4-3.8 5.5-.8z"/><path d="M99 124l2 4 4.5.7-3.2 3.1.8 4.5-4.1-2.1-4.1 2.1.8-4.5-3.2-3.1 4.5-.7z"/><path d="M70 139l1.7 3.4 3.8.5-2.8 2.7.7 3.8-3.4-1.8-3.4 1.8.7-3.8-2.8-2.7 3.8-.5z"/></g>
+    <!-- head -->
+    <ellipse cx="70" cy="65" rx="43" ry="43" fill="url(#${id}-fur)" stroke="#8f8b98" stroke-opacity=".25"/>
+    <ellipse cx="70" cy="84" rx="28" ry="19" fill="url(#${id}-muzzle)"/>
+    <ellipse cx="45" cy="83" rx="8" ry="5" fill="#eea6ad" opacity=".45"/><ellipse cx="95" cy="83" rx="8" ry="5" fill="#eea6ad" opacity=".45"/>
+    <!-- eye sparkle and expression -->
     ${eyes}
-    <ellipse cx="70" cy="72" rx="11" ry="14" fill="#454963"/><ellipse cx="66" cy="66" rx="3.5" ry="2.5" fill="#fff" opacity=".65"/>
-    ${mouth}${extras}
-    <path d="M34 33q8-13 20-12M86 21q13 0 20 12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".28"/>
+    <ellipse cx="70" cy="75" rx="10.5" ry="13" fill="url(#${id}-nose)"/>
+    <ellipse cx="66.5" cy="70" rx="3.2" ry="2.5" fill="#fff" opacity=".5"/>
+    ${mouth}
+    <path d="M70 87q-2 6-8 7M70 87q2 6 8 7" fill="none" stroke="#76545a" stroke-width="1.6" stroke-linecap="round"/>
+    <!-- soft fur wisps -->
+    <g fill="none" stroke="#fff8f2" stroke-opacity=".52" stroke-width="1.4" stroke-linecap="round"><path d="M39 33q-5-8-2-13M47 26q-1-8 4-12M91 26q1-8 6-12M102 34q6-8 4-13M25 52q-7 1-9 7M115 52q7 1 9 7"/></g>
+    ${extras}
   </svg>`;
 }
 
