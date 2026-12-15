@@ -789,7 +789,7 @@ function notifTick(){
 async function askNotif(){
   if(!('Notification' in window)){toast('This browser does not support notifications');return false}
   let p=Notification.permission;
-  if(p==='default'){try{p=await Notification.requestPermission()}catch(e){}}
+  if(p==='default'){try{p=await Promise.race([Notification.requestPermission(),new Promise(r=>setTimeout(()=>r('default'),8000))])}catch(e){}}
   if(p==='granted'){S.settings.notifications=true;save('settings');return true}
   S.settings.notifications=false;save('settings');
   toast(p==='denied'?'Notifications are blocked in browser settings':'No problem — maybe later');
@@ -826,8 +826,8 @@ const A={
   nav:el=>go(el.dataset.to),
   'ob-next':()=>{ui.obStep++;ui.animate=true;render()},
   'ob-back':()=>{ui.obStep=Math.max(0,ui.obStep-1);ui.animate=true;render()},
-  'ob-notif':async()=>{await askNotif();ui.obStep=3;ui.animate=true;render()},
-  'ob-skipnotif':()=>{S.settings.notifications=false;save('settings');ui.obStep=3;ui.animate=true;render()},
+  'ob-notif':async()=>{try{await askNotif()}catch(e){}ui.obStep=4;ui.animate=true;render()},
+  'ob-skipnotif':()=>{S.settings.notifications=false;save('settings');ui.obStep=4;ui.animate=true;render()},
   'ob-finish':()=>{S.onboardingDone=true;save('onboardingDone','user','settings');go('home')},
   'set-lead':el=>{S.settings.windDownMinutes=+el.dataset.v;save('settings');render()},
   'start-wind':()=>{const n=ensureNight(currentNightDate());if(n.status==='missed')n.checks=[];save('nights');go('wind')},
