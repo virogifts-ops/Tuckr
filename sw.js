@@ -1,12 +1,29 @@
-/* Tuckr service worker: lets reminders show on Android/desktop and opens the app when tapped */
+/* Tuckr service worker: receives push reminders (even when the app is closed) and opens the app when tapped */
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+const asset=p=>new URL(p,self.registration.scope).href;
+self.addEventListener('push',e=>{
+  let d={};
+  try{d=e.data.json()}catch(_){d={title:'Tuckr',body:e.data?e.data.text():''}}
+  const kind=d.kind||'';
+  const strong=kind==='bed'||kind==='late';
+  const opts={body:d.body||'',icon:asset('apple-touch-icon.png'),badge:asset('favicon.png'),image:asset('art/tiggy-wave.png'),
+    tag:'tuckr-'+kind,renotify:true,requireInteraction:strong,vibrate:strong?[300,100,300,100,300]:[150,80,150],
+    data:{kind,title:d.title,body:d.body}};
+  e.waitUntil((async()=>{
+    await self.registration.showNotification(d.title||'Tuckr',opts);
+    try{if(self.navigator&&self.navigator.setAppBadge)await self.navigator.setAppBadge(1)}catch(_){}
+    const cl=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    cl.forEach(c=>c.postMessage({type:'tuckr-push',kind,title:d.title,body:d.body}));
+  })());
+});
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
-  const kind=(e.notification.data&&e.notification.data.kind)||'';
+  const dt=e.notification.data||{};
   e.waitUntil((async()=>{
     const all=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-    for(const c of all){ if('focus' in c){ await c.focus(); c.postMessage({type:'tuckr-open',kind}); return; } }
-    await self.clients.openWindow('./?open='+encodeURIComponent(kind));
+    for(const c of all){if('focus' in c){await c.focus();c.postMessage({type:'tuckr-open',kind:dt.kind,title:dt.title,body:dt.body});return}}
+    const q=new URLSearchParams({open:dt.kind||'',t:dt.title||'',b:dt.body||''});
+    await self.clients.openWindow('./?'+q);
   })());
 });

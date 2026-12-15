@@ -9,6 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Tuckr">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -330,6 +331,7 @@ function load(){
   return d;
 }
 function save(...keys){
+  if(typeof schedSync==='function'&&S.settings&&S.settings.pushOn&&keys.some(k=>['user','settings','streak','nights'].includes(k)||!keys.length)) schedSync();
   const ks=keys.length?keys:Object.keys(K);
   for(const k of ks){ try{localStorage.setItem(K[k],JSON.stringify(S[k]))}catch(e){} }
 }
@@ -555,7 +557,7 @@ function vOnboarding(){
       <div class="spacer"></div><button class="btn" data-act="ob-next">Continue</button><button class="link" data-act="ob-back">Back</button>`;
   if(s===2) body='<div class="center"><div class="kipwrap">'+tiggy('happy',110)+'</div><h1>When do you shower?</h1><p class="lead">Tiggy will remind you every day at your chosen time.</p></div><div class="glass card"><label class="f" style="margin:0">'+lab('drop','Daily shower time')+'<input type="time" data-bind="user.showerTime" value="'+esc(u.showerTime||'08:00')+'"></label><p class="sub" style="margin-top:12px">Change this or turn the reminder off in Settings whenever you like.</p></div><div class="spacer"></div><button class="btn" data-act="ob-next">Continue</button><button class="link" data-act="ob-back">Back</button>';
   if(s===3) body=`<div class="center"><div class="kipwrap">${tiggy('happy',110)}</div><h1>Want a nudge?</h1>
-      <p class="lead">Tuckr can send a reminder when wind-down starts and when it's lights-out. Heads up: browsers only allow this while the tab is open.</p></div>
+      <p class="lead">Tuckr can send a reminder when wind-down starts and when it's lights-out. On iPhone, add Tuckr to your Home Screen first (Share, then Add to Home Screen).</p></div>
       <button class="btn btn-indigo" data-act="ob-notif">Turn on reminders</button>
       <button class="btn btn-glass" data-act="ob-skipnotif">Maybe later</button><div class="spacer"></div><button class="link" data-act="ob-back">Back</button>`;
   if(s===4) body=`<div class="center"><div class="kipwrap">${tiggy('cheering',130)}</div><h1>One pro tip</h1>
@@ -698,6 +700,11 @@ function vStats(){
   <div class="glass card"><h3 class="sec">Lights-out times</h3>${chart}</div>`;
 }
 
+function pushStatus(){
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)) return 'On iPhone: tap Share, then Add to Home Screen, and open Tuckr from there';
+  if(!PUSH_API||PUSH_API.includes('__PUSH')) return 'Not set up yet';
+  return S.settings.pushOn?'On. Tuckr can remind you even when closed':'Off';
+}
 function vSettings(){
   const u=S.user,s=S.settings;
   const sw=(k,v)=>`<button class="switch ${v?'on':''}" role="switch" aria-checked="${!!v}" data-act="toggle" data-key="${k}"></button>`;
@@ -713,6 +720,8 @@ function vSettings(){
   <div class="glass card">
     <div class="row"><div><b>Strict mode</b><small>Tiggy asks if you reopen Tuckr after lights-out</small></div>${sw('settings.strictMode',s.strictMode)}</div>
     <div class="row"><div><b>Notifications</b><small>${denied?'Blocked in your browser settings':'Reminders while this tab is open'}</small></div>${sw('settings.notifications',s.notifications)}</div>
+    <div class="row"><div><b>Reminders when closed</b><small>${pushStatus()}</small></div>${sw('settings.pushOn',!!s.pushOn)}</div>
+    ${s.pushOn?'<button class="btn btn-glass" style="margin:10px 0 0" data-act="push-test">Send a test notification</button>':''}
     <div class="row"><div><b>Big pop-up</b><small>A full-screen Tiggy when a reminder lands while you're in the app</small></div>${sw('settings.bigPopup',s.bigPopup!==false)}</div>
     <div class="row"><div><b>Shower reminder</b><small>Daily at ${u.showerTime||'08:00'}</small></div>${sw('settings.showerReminder',s.showerReminder!==false)}</div>
   </div>
@@ -816,6 +825,12 @@ const MSG={
     ['Tiggy’s peeking 🫣','You’re past bedtime. One tap and you’re done.'],
     ['Psst, it’s {time}','The streak is on the line. Lights out?']
   ],
+  morning:[
+    ['Good morning, {name} ☀️','Did you put the phone down on time? Tell Tiggy.'],
+    ['Rise and shine 🐨','Quick check-in and you keep your streak going.'],
+    ['Morning!','How did last night go? One tap to check in.'],
+    ['Tiggy’s up early','Come and tell her how you slept.']
+  ],
   shower:[
     ['Shower time 🚿','Fresh start, {name}.'],
     ['Splash o’clock 💦','Tiggy says it’s shower time.'],
@@ -841,18 +856,20 @@ const TK={
   wind:{state:'happy',cta:'Start wind-down',act:'tk-wind',vib:[120,80,120]},
   bed:{state:'happy',cta:"I'm going to sleep",act:'tk-sleep',vib:[250,100,250]},
   late:{state:'worried',cta:'Okay, going to sleep',act:'tk-sleep',vib:[400,120,400,120,400]},
+  morning:{state:'cheering',cta:'Check in',act:'tk-checkin',vib:[120,80,120]},
   shower:{state:'cheering',cta:'On it 🚿',act:'tk-close',vib:[80,60,80,60,80]}
 };
 const snoozes={};
 function stillRelevant(kind){
-  if(kind==='shower') return true;
+  if(kind==='shower'||kind==='test') return true;
+  if(kind==='morning') return !!pendingCheckin();
   const n=getNight(currentNightDate());
   return !(n&&['sleeping','success','missed'].includes(n.status));
 }
 function showTakeover(kind,msg){
   if(!S.onboardingDone||!TK[kind]) return;
   const t=TK[kind],el=$('#takeover');
-  const can=kind!=='shower'&&(snoozes[currentNightDate()+kind]||0)<2;
+  const can=kind!=='shower'&&kind!=='morning'&&(snoozes[currentNightDate()+kind]||0)<2;
   el.className='open k-'+kind;
   el.innerHTML=`<div class="tk-card"><div class="tk-art">${tiggy(t.state,170)}</div><h1>${esc(msg.title)}</h1><p>${esc(msg.body)}</p>
     <button class="btn" data-act="${t.act}">${t.cta}</button>${can?`<button class="btn btn-glass" data-act="tk-snooze" data-kind="${kind}">Snooze 5 min</button>`:''}<button class="link" data-act="tk-close">Dismiss</button></div>`;
@@ -883,8 +900,65 @@ function showPending(kindHint){
   if(!p) return false;
   showTakeover(p.kind,p.msg);return true;
 }
+/* ---- Push when the app is closed (Cloudflare Worker) ---- */
+const PUSH_API='__PUSH_API__';   // your deployed worker URL, e.g. https://tuckr-push.<you>.workers.dev
+const u8=b=>{b=b.replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';return Uint8Array.from(atob(b),c=>c.charCodeAt(0))};
+const pushSupported=()=>!!PUSH_API&&!PUSH_API.includes('__PUSH')&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+function pid(){let i=localStorage.getItem('tukr.pid');if(!i){i=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2));localStorage.setItem('tukr.pid',i)}return i}
+function schedPayload(){
+  const nights={};S.nights.slice().sort((a,b)=>a.nightDate<b.nightDate?-1:1).slice(-6).forEach(n=>nights[n.nightDate]=n.status);
+  return {tz:Intl.DateTimeFormat().resolvedOptions().timeZone,bed:S.user.bedtime,wake:S.user.waketime,lead:S.settings.windDownMinutes,
+    shower:S.user.showerTime||'08:00',showerOn:S.settings.showerReminder!==false,name:S.user.name.trim(),streak:S.streak.current,on:S.settings.notifications!==false,nights};
+}
+async function pushSync(){
+  if(!pushSupported()||!S.settings.pushOn) return false;
+  try{
+    const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+    if(!sub){S.settings.pushOn=false;save('settings');return false}
+    const r=await fetch(PUSH_API+'/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:pid(),sub:sub.toJSON(),sched:schedPayload()})});
+    return r.ok;
+  }catch(e){return false}
+}
+let syncT;const schedSync=()=>{clearTimeout(syncT);syncT=setTimeout(pushSync,1500)};
+async function pushEnable(){
+  if(!pushSupported()) return false;
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    const {key}=await (await fetch(PUSH_API+'/vapid')).json();
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)});
+    S.settings.pushOn=true;save('settings');
+    return await pushSync();
+  }catch(e){return false}
+}
+async function pushDisable(){
+  S.settings.pushOn=false;save('settings');
+  try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+    fetch(PUSH_API+'/unsubscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:pid()})}).catch(()=>{});
+    if(sub) await sub.unsubscribe()}catch(e){}
+}
+async function pushTest(){
+  try{const r=await fetch(PUSH_API+'/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:pid()})});
+    const j=await r.json();toast(j.ok?'Test sent. It should arrive in a few seconds.':'Test failed. Try turning reminders off and on.')}catch(e){toast("Couldn't reach the reminder server")}
+}
+async function closePushNotes(kind){try{const reg=await navigator.serviceWorker.getRegistration();const ns=reg?await reg.getNotifications({tag:'tuckr-'+kind}):[];ns.forEach(n=>n.close());navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}}
+
+/* ---- Opening Tuckr at the wrong time shows the pop-up automatically (works great with an iPhone Shortcuts automation) ---- */
+let autoShown={};try{autoShown=JSON.parse(localStorage.getItem('tukr.auto')||'{}')}catch(e){}
+function autoTakeover(){
+  if(!S.onboardingDone||S.settings.bigPopup===false||modalOpen()||$('#takeover').classList.contains('open')) return false;
+  const now=new Date(),ds=currentNightDate(now),n=getNight(ds);
+  if(n&&['sleeping','success','missed'].includes(n.status)) return false;
+  if(pendingCheckin(now)) return false;
+  const bm=bedMoment(ds),ws=windStart(ds);
+  const kind=now>=new Date(bm.getTime()+15*60000)?'late':now>=bm?'bed':now>=ws?'wind':null;
+  if(!kind||autoShown[ds+kind]) return false;
+  autoShown[ds+kind]=1;const keep=Object.keys(autoShown).sort().slice(-12),o={};keep.forEach(k=>o[k]=1);autoShown=o;
+  try{localStorage.setItem('tukr.auto',JSON.stringify(autoShown))}catch(e){}
+  showTakeover(kind,pickMsg(kind));return true;
+}
 function notifTick(){
-  if(!S.onboardingDone) return;
+  if(!S.onboardingDone||S.settings.pushOn) return;
   const now=new Date(),ds=currentNightDate(now),n=getNight(ds);
   const jobs=[];
   if(S.settings.showerReminder!==false){const at=new Date(now),p=String(S.user.showerTime||'08:00').split(':').map(Number);at.setHours(p[0]||0,p[1]||0,0,0);jobs.push([ymd(now)+'s',at,'shower'])}
@@ -905,7 +979,7 @@ async function askNotif(){
   if(!('Notification' in window)){toast('This browser does not support notifications');return false}
   let p=Notification.permission;
   if(p==='default'){try{p=await Promise.race([Notification.requestPermission(),new Promise(r=>setTimeout(()=>r('default'),8000))])}catch(e){}}
-  if(p==='granted'){S.settings.notifications=true;save('settings');return true}
+  if(p==='granted'){S.settings.notifications=true;save('settings');pushEnable();return true}
   S.settings.notifications=false;save('settings');
   toast(p==='denied'?'Notifications are blocked in browser settings':'No problem — maybe later');
   return false;
@@ -942,8 +1016,9 @@ const A={
   'tk-wind':()=>{closeTakeover();A['start-wind']()},
   'tk-sleep':()=>{closeTakeover();ensureNight(currentNightDate());ui.lightsFinal=false;go('lights')},
   'tk-close':()=>closeTakeover(),
+  'tk-checkin':()=>{closeTakeover();A['to-checkin']()},
   'tk-snooze':el=>{const k=el.dataset.kind,key=currentNightDate()+k;snoozes[key]=(snoozes[key]||0)+1;closeTakeover();toast('Snoozed. Tiggy will be back in 5 minutes.');setTimeout(()=>deliver(k),5*60000)},
-  preview:()=>{const ks=['wind','bed','late','shower'];ui.pv=((ui.pv||0)+1)%ks.length;showTakeover(ks[ui.pv],pickMsg(ks[ui.pv]))},
+  preview:()=>{const ks=['wind','bed','late','morning','shower'];ui.pv=((ui.pv||0)+1)%ks.length;showTakeover(ks[ui.pv],pickMsg(ks[ui.pv]))},
   'ob-next':()=>{ui.obStep++;ui.animate=true;render()},
   'ob-back':()=>{ui.obStep=Math.max(0,ui.obStep-1);ui.animate=true;render()},
   'ob-notif':async()=>{try{await askNotif()}catch(e){}ui.obStep=4;ui.animate=true;render()},
@@ -985,8 +1060,15 @@ const A={
     missedModal("Still up? No drama. Tonight's marked and the streak resets, but tomorrow's a fresh start.");render()},
   'm-restart':()=>{closeModal();A['start-wind']()},
   'm-close':()=>{closeModal();go('home')},
+  'push-test':()=>pushTest(),
   toggle:async el=>{
     const key=el.dataset.key.split('.')[1];
+    if(key==='pushOn'){
+      if(S.settings.pushOn){await pushDisable();render();return}
+      if(!pushSupported()){toast(pushStatus());return}
+      const ok=await askNotif();if(!ok){render();return}
+      const done=await pushEnable();toast(done?'Reminders on. Tap “Send a test” to check.':"Couldn't connect to the reminder server");render();return;
+    }
     if(key==='notifications'&&!S.settings.notifications){await askNotif()}
     else S.settings[key]=(key==='bigPopup'?S.settings.bigPopup===false:!S.settings[key]);
     save('settings');render();
@@ -1037,7 +1119,8 @@ $('#imp').addEventListener('change',async e=>{
 function onWake(){
   housekeeping();
   if(!S.onboardingDone) return;
-  if(showPending()) return;
+  if(showPending()||autoTakeover()) return;
+  try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
   if(ui.view==='home'||ui.view==='lights'){
     const ck=pendingCheckin();
     if(ck&&!modalOpen()&&ui.view==='home'&&!ui.result){ui.ckDate=ck.nightDate;go('checkin');return}
@@ -1061,14 +1144,27 @@ setInterval(()=>{
   el.innerHTML=h})();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
-  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='tuckr-open')showPending(e.data.kind)});
+  navigator.serviceWorker.addEventListener('message',e=>{
+    const m=e.data||{};
+    if(m.type==='tuckr-push'){
+      if(m.kind==='test'){toast('Test received 🎉');closePushNotes('test');return}
+      if(document.visibilityState==='visible'&&S.settings.bigPopup!==false&&TK[m.kind]&&stillRelevant(m.kind)){showTakeover(m.kind,{title:m.title,body:m.body});closePushNotes(m.kind)}
+    }
+    if(m.type==='tuckr-open'){
+      if(TK[m.kind]&&stillRelevant(m.kind)&&m.title) showTakeover(m.kind,{title:m.title,body:m.body}); else if(!showPending(m.kind)) autoTakeover();
+      closePushNotes(m.kind||'');
+    }
+  });
 }
 /* boot */
 housekeeping();
 ui.view=S.onboardingDone?'home':'onboarding';
 if(S.onboardingDone){const ck=pendingCheckin();if(ck){ui.ckDate=ck.nightDate;ui.view='checkin'}}
 render();
-(function(){const q=new URLSearchParams(location.search).get('open');if(q){history.replaceState(null,'',location.pathname);setTimeout(()=>showPending(q),300)}else setTimeout(()=>{if(!showPending())checkReturn()},400)})();
+(function(){const P=new URLSearchParams(location.search),q=P.get('open');try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
+  if(q){history.replaceState(null,'',location.pathname);setTimeout(()=>{if(TK[q]&&P.get('t')&&stillRelevant(q))showTakeover(q,{title:P.get('t'),body:P.get('b')||''});else if(!showPending(q))autoTakeover()},300)}
+  else setTimeout(()=>{if(!showPending()&&!autoTakeover())checkReturn()},400);
+  pushSync()})();
 })();
 </script>
 </body>

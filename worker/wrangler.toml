@@ -1,0 +1,11 @@
+name = "tuckr-push"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "TUCKR"
+id = "edbe40570dfe4395aff43ee3fa8c206f"
+
+[triggers]
+crons = ["* * * * *"]
