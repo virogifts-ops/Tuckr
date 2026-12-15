@@ -260,6 +260,19 @@ details p b{color:var(--ink)}
 .axis span{flex:1;text-align:center;font-size:11px;color:var(--faint);font-weight:800}
 h3.sec{font-size:18px;margin-bottom:4px}
 
+/* ---------- Big pop-up ---------- */
+#takeover{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:calc(22px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));overflow:auto;
+  background:radial-gradient(80% 50% at 50% 18%,rgba(200,180,255,.5),transparent 70%),linear-gradient(#2a2275,#171044)}
+#takeover.open{display:flex;animation:tk-in .45s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes tk-in{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+#takeover.k-late{background:radial-gradient(80% 50% at 50% 18%,rgba(255,140,170,.45),transparent 70%),linear-gradient(#3b1f5f,#1b0f3a)}
+#takeover.k-shower{background:radial-gradient(80% 50% at 50% 18%,rgba(120,220,255,.40),transparent 70%),linear-gradient(#1f3f7a,#14245a)}
+#takeover.k-bed{background:radial-gradient(80% 50% at 50% 18%,rgba(150,140,255,.5),transparent 70%),linear-gradient(#1d1859,#0d0a30)}
+.tk-card{width:100%;max-width:400px;text-align:center}
+.tk-art{display:flex;justify-content:center;margin-bottom:4px}
+.tk-card h1{font-size:34px;margin:6px 0 10px;text-wrap:balance}
+.tk-card p{color:var(--dim);font-size:18px;margin-bottom:24px;text-wrap:balance}
+
 /* ---------- Modal / toast / confetti ---------- */
 #modal{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(3,5,12,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #modal.open{display:flex;animation:rise .25s ease-out}
@@ -286,6 +299,7 @@ h3.sec{font-size:18px;margin-bottom:4px}
 <div id="sky"></div>
 <div id="app"></div>
 <div id="modal"></div>
+<div id="takeover" role="alertdialog" aria-live="assertive"></div>
 <div id="toast" role="status"></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
 
@@ -545,7 +559,7 @@ function vOnboarding(){
       <button class="btn btn-indigo" data-act="ob-notif">Turn on reminders</button>
       <button class="btn btn-glass" data-act="ob-skipnotif">Maybe later</button><div class="spacer"></div><button class="link" data-act="ob-back">Back</button>`;
   if(s===4) body=`<div class="center"><div class="kipwrap">${tiggy('cheering',130)}</div><h1>One pro tip</h1>
-      <p class="lead">Also set your phone's built-in Bedtime alarm as a backup. Tiggy is good, but he can't switch your phone off.</p></div>
+      <p class="lead">Also set your phone's built-in Bedtime alarm as a backup. Tiggy is good, but she can't switch your phone off.</p></div>
       <div class="spacer"></div><button class="btn" data-act="ob-finish">Done, take me home</button><button class="link" data-act="ob-back">Back</button>`;
   return `<div class="ob">${prog}${body}</div>`;
 }
@@ -699,8 +713,10 @@ function vSettings(){
   <div class="glass card">
     <div class="row"><div><b>Strict mode</b><small>Tiggy asks if you reopen Tuckr after lights-out</small></div>${sw('settings.strictMode',s.strictMode)}</div>
     <div class="row"><div><b>Notifications</b><small>${denied?'Blocked in your browser settings':'Reminders while this tab is open'}</small></div>${sw('settings.notifications',s.notifications)}</div>
+    <div class="row"><div><b>Big pop-up</b><small>A full-screen Tiggy when a reminder lands while you're in the app</small></div>${sw('settings.bigPopup',s.bigPopup!==false)}</div>
     <div class="row"><div><b>Shower reminder</b><small>Daily at ${u.showerTime||'08:00'}</small></div>${sw('settings.showerReminder',s.showerReminder!==false)}</div>
   </div>
+  <div class="glass card"><button class="btn btn-glass" style="margin:0" data-act="preview">Preview a reminder</button><p class="sub" style="margin-top:10px;text-align:center">Every reminder is worded differently, so they stay fresh.</p></div>
   <div class="glass card"><details><summary>How it works</summary>
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
@@ -765,24 +781,123 @@ function confetti(){
    Notifications (only while the tab is open)
    ========================================================= */
 let fired={};try{fired=JSON.parse(localStorage.getItem('tukr.fired')||'{}')}catch(e){}
-function notify(title,body){
-  try{ new Notification(title,{body,icon:ICON,badge:ICON,tag:'tukr'}) }catch(e){}
+
+/* ---- Varied reminder copy: random, never repeating the last few, tone follows your streak ---- */
+const MSG={
+  wind:[
+    ['Wind-down o’clock 🌙','{name}, let’s start easing off the screens.'],
+    ['Psst… Tiggy here 🐨','{mins} minutes to bedtime. Fancy getting cosy?'],
+    ['Blanket weather','Teeth, lights, phone down. You’ve got this, {name}.'],
+    ['Cosy mode: on?','Tiggy’s already in her dressing gown. Join her?'],
+    ['Time to slow down','Bedtime is {mins} minutes away. Start the checklist.'],
+    ['Hey {name} ✨','The day shift is over. Wind-down time.'],
+    ['Tiny reminder','Future you will love you for sleeping on time.'],
+    ['Wind-down incoming','Tiggy believes in you. Ready when you are.'],
+    ['Screens down soon','Let’s make tonight an easy one.']
+  ],
+  windStreak:[
+    ['Keep the {streak}-night streak alive 🔥','Wind-down starts now, {name}.'],
+    ['{streak} nights in a row!','Don’t let tonight be the one that breaks it.'],
+    ['Streak check 🔥','{streak} nights and counting. Let’s protect it.']
+  ],
+  bed:[
+    ['Lights out, {name}. 🌙','Phone down. Tiggy will see you in the morning.'],
+    ['Bedtime!','This is the bit where you put the phone away.'],
+    ['Sleepy time 😴','Tuck in, {name}. Tomorrow-you says thanks.'],
+    ['Goodnight, almost','Last scroll was the last scroll. Phone down.'],
+    ['Tiggy’s yawning 🥱','Bedtime is here. Join her?'],
+    ['It’s time','No more “one more video”. Lights out.'],
+    ['Night night, {name}','Set the alarm, phone face down, sweet dreams.']
+  ],
+  late:[
+    ['Still up? 👀','It’s {time}. Tiggy is a little worried.'],
+    ['Okay {name}…','Phone down. Right now. Tiggy is watching.'],
+    ['Bedtime has been and gone','No drama. Just go to sleep now.'],
+    ['Tiggy’s peeking 🫣','You’re past bedtime. One tap and you’re done.'],
+    ['Psst, it’s {time}','The streak is on the line. Lights out?']
+  ],
+  shower:[
+    ['Shower time 🚿','Fresh start, {name}.'],
+    ['Splash o’clock 💦','Tiggy says it’s shower time.'],
+    ['Go get clean ✨','Hot water is waiting.'],
+    ['Shower reminder','Quick one now and you’re done for the day.']
+  ]
+};
+let recent={};try{recent=JSON.parse(localStorage.getItem('tukr.recent')||'{}')}catch(e){}
+function pickMsg(kind){
+  const streak=S.streak.current,name=S.user.name.trim()||'legend';
+  const pool=MSG[kind].slice();
+  if(kind==='wind'&&streak>=2) pool.push(...MSG.windStreak);
+  const last=recent[kind]||[];
+  let ids=pool.map((_,i)=>i).filter(i=>!last.includes(pool[i][0]));
+  if(!ids.length) ids=pool.map((_,i)=>i);
+  const id=ids[Math.random()*ids.length|0],[t,b]=pool[id];
+  recent[kind]=[...last,t].slice(-Math.min(4,pool.length-1));
+  try{localStorage.setItem('tukr.recent',JSON.stringify(recent))}catch(e){}
+  const now=new Date(),fill=x=>x.replace(/\{name\}/g,name).replace(/\{streak\}/g,streak).replace(/\{mins\}/g,S.settings.windDownMinutes).replace(/\{time\}/g,`${pad(now.getHours())}:${pad(now.getMinutes())}`);
+  return {title:fill(t),body:fill(b)};
+}
+const TK={
+  wind:{state:'happy',cta:'Start wind-down',act:'tk-wind',vib:[120,80,120]},
+  bed:{state:'happy',cta:"I'm going to sleep",act:'tk-sleep',vib:[250,100,250]},
+  late:{state:'worried',cta:'Okay, going to sleep',act:'tk-sleep',vib:[400,120,400,120,400]},
+  shower:{state:'cheering',cta:'On it 🚿',act:'tk-close',vib:[80,60,80,60,80]}
+};
+const snoozes={};
+function stillRelevant(kind){
+  if(kind==='shower') return true;
+  const n=getNight(currentNightDate());
+  return !(n&&['sleeping','success','missed'].includes(n.status));
+}
+function showTakeover(kind,msg){
+  if(!S.onboardingDone||!TK[kind]) return;
+  const t=TK[kind],el=$('#takeover');
+  const can=kind!=='shower'&&(snoozes[currentNightDate()+kind]||0)<2;
+  el.className='open k-'+kind;
+  el.innerHTML=`<div class="tk-card"><div class="tk-art">${tiggy(t.state,170)}</div><h1>${esc(msg.title)}</h1><p>${esc(msg.body)}</p>
+    <button class="btn" data-act="${t.act}">${t.cta}</button>${can?`<button class="btn btn-glass" data-act="tk-snooze" data-kind="${kind}">Snooze 5 min</button>`:''}<button class="link" data-act="tk-close">Dismiss</button></div>`;
+  try{localStorage.removeItem('tukr.pending');navigator.vibrate&&navigator.vibrate(t.vib)}catch(e){}
+}
+function closeTakeover(){const el=$('#takeover');el.className='';el.innerHTML=''}
+async function osNotify(kind,msg){
+  const opts={body:msg.body,icon:ICON,badge:ICON,image:new URL('art/tiggy-wave.png',location.href).href,tag:'tuckr-'+kind,
+    requireInteraction:kind==='bed'||kind==='late',vibrate:TK[kind].vib,data:{kind}};
+  try{
+    if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration()||await navigator.serviceWorker.ready;if(reg){await reg.showNotification(msg.title,opts);return}}
+  }catch(e){}
+  try{ new Notification(msg.title,opts) }catch(e){}
+}
+function deliver(kind){
+  if(!stillRelevant(kind)) return;
+  const msg=pickMsg(kind),visible=document.visibilityState==='visible',notifOK=S.settings.notifications&&'Notification' in window&&Notification.permission==='granted';
+  if(visible&&S.settings.bigPopup!==false){showTakeover(kind,msg);return}
+  try{localStorage.setItem('tukr.pending',JSON.stringify({kind,msg,ts:Date.now()}))}catch(e){}
+  if(visible) toast(msg.title);
+  if(notifOK) osNotify(kind,msg);
+}
+function showPending(kindHint){
+  if(!S.onboardingDone||S.settings.bigPopup===false) return false;
+  let p=null;try{p=JSON.parse(localStorage.getItem('tukr.pending')||'null')}catch(e){}
+  if(p&&(Date.now()-p.ts>45*60000||!stillRelevant(p.kind))){localStorage.removeItem('tukr.pending');p=null}
+  if(!p&&kindHint&&TK[kindHint]&&stillRelevant(kindHint)) p={kind:kindHint,msg:pickMsg(kindHint)};
+  if(!p) return false;
+  showTakeover(p.kind,p.msg);return true;
 }
 function notifTick(){
-  if(!S.onboardingDone||!S.settings.notifications||!('Notification' in window)||Notification.permission!=='granted') return;
+  if(!S.onboardingDone) return;
   const now=new Date(),ds=currentNightDate(now),n=getNight(ds);
-  const name=S.user.name.trim()||'legend';
-  if(S.settings.showerReminder!==false){const at=new Date(now),p=String(S.user.showerTime||'08:00').split(':').map(Number);at.setHours(p[0]||0,p[1]||0,0,0);const key=ymd(now)+'s',diff=now-at;if(diff>=0&&diff<5*60000&&!fired[key]){fired[key]=1;try{localStorage.setItem('tukr.fired',JSON.stringify(fired))}catch(e){}notify('Shower time 🚿',`Tiggy says it is time for your shower, ${name}.`);}}
-  if(n&&['sleeping','success','missed'].includes(n.status)) return;
-  const jobs=[['w',windStart(ds),'Wind-down time 🌙',`Tiggy says it's time to start winding down, ${name}.`],
-              ['b',bedMoment(ds),`Lights out, ${name}. 🌙`,'Time to put the phone down.']];
-  for(const [k,t,title,body] of jobs){
-    const key=ds+k,diff=now-t;
+  const jobs=[];
+  if(S.settings.showerReminder!==false){const at=new Date(now),p=String(S.user.showerTime||'08:00').split(':').map(Number);at.setHours(p[0]||0,p[1]||0,0,0);jobs.push([ymd(now)+'s',at,'shower'])}
+  if(!(n&&['sleeping','success','missed'].includes(n.status))){
+    jobs.push([ds+'w',windStart(ds),'wind'],[ds+'b',bedMoment(ds),'bed'],[ds+'l',new Date(bedMoment(ds).getTime()+15*60000),'late']);
+  }
+  for(const [key,t,kind] of jobs){
+    const diff=now-t;
     if(diff>=0&&diff<5*60000&&!fired[key]){
       fired[key]=1;
-      const keep=Object.keys(fired).sort().slice(-20),o={};keep.forEach(x=>o[x]=1);fired=o;
+      const keep=Object.keys(fired).sort().slice(-24),o={};keep.forEach(x=>o[x]=1);fired=o;
       try{localStorage.setItem('tukr.fired',JSON.stringify(fired))}catch(e){}
-      notify(title,body);
+      deliver(kind);
     }
   }
 }
@@ -824,6 +939,11 @@ function strictMiss(n){
    ========================================================= */
 const A={
   nav:el=>go(el.dataset.to),
+  'tk-wind':()=>{closeTakeover();A['start-wind']()},
+  'tk-sleep':()=>{closeTakeover();ensureNight(currentNightDate());ui.lightsFinal=false;go('lights')},
+  'tk-close':()=>closeTakeover(),
+  'tk-snooze':el=>{const k=el.dataset.kind,key=currentNightDate()+k;snoozes[key]=(snoozes[key]||0)+1;closeTakeover();toast('Snoozed. Tiggy will be back in 5 minutes.');setTimeout(()=>deliver(k),5*60000)},
+  preview:()=>{const ks=['wind','bed','late','shower'];ui.pv=((ui.pv||0)+1)%ks.length;showTakeover(ks[ui.pv],pickMsg(ks[ui.pv]))},
   'ob-next':()=>{ui.obStep++;ui.animate=true;render()},
   'ob-back':()=>{ui.obStep=Math.max(0,ui.obStep-1);ui.animate=true;render()},
   'ob-notif':async()=>{try{await askNotif()}catch(e){}ui.obStep=4;ui.animate=true;render()},
@@ -868,7 +988,7 @@ const A={
   toggle:async el=>{
     const key=el.dataset.key.split('.')[1];
     if(key==='notifications'&&!S.settings.notifications){await askNotif()}
-    else S.settings[key]=!S.settings[key];
+    else S.settings[key]=(key==='bigPopup'?S.settings.bigPopup===false:!S.settings[key]);
     save('settings');render();
   },
   export:()=>{
@@ -917,6 +1037,7 @@ $('#imp').addEventListener('change',async e=>{
 function onWake(){
   housekeeping();
   if(!S.onboardingDone) return;
+  if(showPending()) return;
   if(ui.view==='home'||ui.view==='lights'){
     const ck=pendingCheckin();
     if(ck&&!modalOpen()&&ui.view==='home'&&!ui.result){ui.ckDate=ck.nightDate;go('checkin');return}
@@ -938,12 +1059,16 @@ setInterval(()=>{
 (function sky(){const el=$('#sky');let h='<svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 019.5 4a.5.5 0 00-.7-.5A9.5 9.5 0 1020.5 15.2a.5.5 0 00-.5-.7z" fill="#ffe8a6"/></svg>';
   for(let i=0;i<34;i++){const z=1+Math.random()*2.4;h+=`<i style="left:${Math.random()*100}%;top:${Math.random()*70}%;width:${z}px;height:${z}px;animation-delay:${(Math.random()*3.5).toFixed(2)}s"></i>`}
   el.innerHTML=h})();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='tuckr-open')showPending(e.data.kind)});
+}
 /* boot */
 housekeeping();
 ui.view=S.onboardingDone?'home':'onboarding';
 if(S.onboardingDone){const ck=pendingCheckin();if(ck){ui.ckDate=ck.nightDate;ui.view='checkin'}}
 render();
-setTimeout(checkReturn,400);
+(function(){const q=new URLSearchParams(location.search).get('open');if(q){history.replaceState(null,'',location.pathname);setTimeout(()=>showPending(q),300)}else setTimeout(()=>{if(!showPending())checkReturn()},400)})();
 })();
 </script>
 </body>
