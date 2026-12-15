@@ -311,6 +311,7 @@ function wakeMoment(ds){
   return d;
 }
 const windStart=ds=>new Date(bedMoment(ds).getTime()-S.settings.windDownMinutes*60000);
+function nextShower(now=new Date()){const d=new Date(now),parts=String(S.user.showerTime||'08:00').split(':').map(Number);d.setHours(parts[0]||0,parts[1]||0,0,0);if(d<=now)d.setDate(d.getDate()+1);return d;}
 function currentNightDate(now=new Date()){
   const y=ymd(addDays(now,-1));
   return now<wakeMoment(y)?y:ymd(now);
@@ -443,7 +444,7 @@ const brand=()=>`<div class="brand"><img class="appicon" src="${ICON}" alt=""><s
 
 function vOnboarding(){
   const s=ui.obStep,u=S.user;
-  const prog=`<div class="chunks">${[0,1,2,3].map(i=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div>`;
+  const prog=`<div class="chunks">${[0,1,2,3,4].map(i=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div>`;
   let body='';
   if(s===0) body=`<div class="center"><img class="appicon big" src="${ICON}" alt="tukr"><div class="tagline">Sign off • Sleep on time</div>
       <div class="kipwrap" style="margin-top:14px">${kip('happy',150)}</div>
@@ -457,11 +458,12 @@ function vOnboarding(){
       <label class="f"><span>Wake time</span><input type="time" data-bind="user.waketime" value="${u.waketime}"></label>
       <div class="f" style="margin:0"><span style="display:block;margin:0 0 6px 2px;color:var(--dim);font-weight:800;font-size:14px">Start winding down</span>${leadSeg()}</div></div>
       <div class="spacer"></div><button class="btn" data-act="ob-next">Continue</button><button class="link" data-act="ob-back">Back</button>`;
-  if(s===2) body=`<div class="center"><div class="kipwrap">${kip('happy',110)}</div><h1>Want a nudge?</h1>
+  if(s===2) body='<div class="center"><div class="kipwrap">'+kip('happy',110)+'</div><h1>When do you shower?</h1><p class="lead">Kip will remind you every day at your chosen time.</p></div><div class="glass card"><label class="f" style="margin:0"><span>Daily shower time</span><input type="time" data-bind="user.showerTime" value="'+esc(u.showerTime||'08:00')+'"></label><p class="sub" style="margin-top:12px">Change this or turn the reminder off in Settings whenever you like.</p></div><div class="spacer"></div><button class="btn" data-act="ob-next">Continue</button><button class="link" data-act="ob-back">Back</button>';
+  if(s===3) body=`<div class="center"><div class="kipwrap">${kip('happy',110)}</div><h1>Want a nudge?</h1>
       <p class="lead">tukr can send a reminder when wind-down starts and when it's lights-out. Heads up: browsers only allow this while the tab is open.</p></div>
       <button class="btn btn-indigo" data-act="ob-notif">Turn on reminders</button>
       <button class="btn btn-glass" data-act="ob-skipnotif">Maybe later</button><div class="spacer"></div><button class="link" data-act="ob-back">Back</button>`;
-  if(s===3) body=`<div class="center"><div class="kipwrap">${kip('cheering',130)}</div><h1>One pro tip</h1>
+  if(s===4) body=`<div class="center"><div class="kipwrap">${kip('cheering',130)}</div><h1>One pro tip</h1>
       <p class="lead">Also set your phone's built-in Bedtime alarm as a backup. Kip is good, but he can't switch your phone off.</p></div>
       <div class="spacer"></div><button class="btn" data-act="ob-finish">Done, take me home</button><button class="link" data-act="ob-back">Back</button>`;
   return `<div class="ob">${prog}${body}</div>`;
@@ -511,6 +513,7 @@ function vHome(){
   <div class="kipwrap">${kip(kipState,150)}</div>
   <div class="say">${say}${sub?`<small>${sub}</small>`:''}</div>
   ${cta}
+  <div class="glass card"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b style="font-size:17px;font-weight:900">Shower time</b><div class="sub">Daily · ${S.user.showerTime||'08:00'}</div></div><div style="text-align:right"><b style="font-size:24px;font-weight:900">${fmtDur(nextShower(now)-now)}</b><div class="sub">until your shower</div></div></div></div>
   <div class="glass card"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
     <b style="font-size:17px;font-weight:900">Level ${lv} · ${titleOf(lv)}</b><span class="sub">${S.xp} XP</span></div>
     <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
@@ -609,11 +612,13 @@ function vSettings(){
     <label class="f"><span>Name</span><input type="text" data-bind="user.name" value="${esc(u.name)}" maxlength="24" placeholder="Your name"></label>
     <label class="f"><span>Bedtime</span><input type="time" data-bind="user.bedtime" value="${u.bedtime}"></label>
     <label class="f"><span>Wake time</span><input type="time" data-bind="user.waketime" value="${u.waketime}"></label>
+    <label class="f"><span>Daily shower time</span><input type="time" data-bind="user.showerTime" value="${u.showerTime||'08:00'}"></label>
     <div class="f" style="margin:0"><span style="display:block;margin:0 0 6px 2px;color:var(--dim);font-weight:800;font-size:14px">Wind-down lead time</span>${leadSeg()}</div>
   </div>
   <div class="glass card">
     <div class="row"><div><b>Strict mode</b><small>Kip asks if you reopen tukr after lights-out</small></div>${sw('settings.strictMode',s.strictMode)}</div>
     <div class="row"><div><b>Notifications</b><small>${denied?'Blocked in your browser settings':'Reminders while this tab is open'}</small></div>${sw('settings.notifications',s.notifications)}</div>
+    <div class="row"><div><b>Shower reminder</b><small>Daily at ${u.showerTime||'08:00'}</small></div>${sw('settings.showerReminder',s.showerReminder!==false)}</div>
   </div>
   <div class="glass card"><details><summary>How it works</summary>
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So tukr is a ritual, a commitment device and a tracker.</p>
@@ -685,8 +690,9 @@ function notify(title,body){
 function notifTick(){
   if(!S.onboardingDone||!S.settings.notifications||!('Notification' in window)||Notification.permission!=='granted') return;
   const now=new Date(),ds=currentNightDate(now),n=getNight(ds);
-  if(n&&['sleeping','success','missed'].includes(n.status)) return;
   const name=S.user.name.trim()||'legend';
+  if(S.settings.showerReminder!==false){const at=new Date(now),p=String(S.user.showerTime||'08:00').split(':').map(Number);at.setHours(p[0]||0,p[1]||0,0,0);const key=ymd(now)+'s',diff=now-at;if(diff>=0&&diff<5*60000&&!fired[key]){fired[key]=1;try{localStorage.setItem('tukr.fired',JSON.stringify(fired))}catch(e){}notify('Shower time 🚿',`Kip says it is time for your shower, ${name}.`);}}
+  if(n&&['sleeping','success','missed'].includes(n.status)) return;
   const jobs=[['w',windStart(ds),'Wind-down time 🌙',`Kip says it's time to start winding down, ${name}.`],
               ['b',bedMoment(ds),`Lights out, ${name}. 🌙`,'Time to put the phone down.']];
   for(const [k,t,title,body] of jobs){
