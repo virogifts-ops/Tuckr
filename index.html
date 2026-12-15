@@ -262,13 +262,13 @@ details p b{color:var(--ink)}
 h3.sec{font-size:18px;margin-bottom:4px}
 
 /* ---------- Home hero scene ---------- */
-.scene{position:relative;height:320px;margin:-6px -18px 14px;overflow:visible}
+.scene{position:relative;height:250px;margin:-6px -18px 8px;overflow:visible}
 .scene .cl{position:absolute;border-radius:50%;pointer-events:none}
 .scene .cl.back{left:-18%;right:-18%;bottom:-40px;height:190px;background:radial-gradient(70% 90% at 50% 100%,rgba(214,198,255,.8),rgba(160,136,240,.5) 55%,transparent 76%)}
 .scene .cl.b1{left:-8%;bottom:-6px;width:58%;height:92px;background:radial-gradient(60% 90% at 50% 100%,rgba(222,208,255,.85),rgba(170,148,245,.5) 60%,transparent 78%)}
 .scene .cl.b2{right:-10%;bottom:-8px;width:62%;height:104px;background:radial-gradient(60% 90% at 50% 100%,rgba(214,198,255,.8),rgba(160,136,240,.5) 60%,transparent 78%)}
 .scene .cl.front{left:-12%;right:-12%;bottom:-18px;height:78px;z-index:3;background:radial-gradient(60% 100% at 50% 100%,rgba(222,208,255,.98),rgba(176,152,248,.85) 55%,rgba(140,116,232,0) 80%);filter:blur(1px)}
-.scene .tg{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);z-index:2}
+.scene .tg{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);z-index:2}
 .scene .spark{position:absolute;z-index:1;color:#ffe9b0;text-shadow:0 0 10px rgba(255,233,176,.9);animation:twinkle 3s ease-in-out infinite}
 body[data-view=home] .nav-hills{display:block}
 .nav-hills{display:none;position:fixed;left:-20%;right:-20%;bottom:-70px;height:200px;z-index:-1;pointer-events:none;
@@ -616,7 +616,7 @@ function vHome(){
   return `<div class="top hdr"><span></span>${brand()}<button class="iconbtn round" data-act="nav" data-to="settings" aria-label="Settings">${icon.gear}</button></div>
   <div class="scene"><span class="spark" style="left:10%;top:18%;font-size:16px">✦</span><span class="spark" style="left:24%;top:48%;font-size:11px;animation-delay:.8s">✦</span><span class="spark" style="right:14%;top:56%;font-size:14px;animation-delay:1.6s">✦</span>
     <div class="cl back"></div><div class="cl b1"></div><div class="cl b2"></div>
-    ${tiggy(kipState,kipState==='sleepy'?70:82.5)}<div class="cl front"></div></div>
+    ${tiggy(kipState,kipState==='sleepy'?110:125)}<div class="cl front"></div></div>
   <div class="say">${say}${sub?`<small>${sub}</small>`:''}</div>
   ${cta}
   <div class="glass card">
