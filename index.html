@@ -477,7 +477,7 @@ function tiggyVector(state='happy',size=150){
   </svg>`;
 }
 
-const ART={happy:'/Tuckr/art/tiggy-wave.png?v=2',cheering:'/Tuckr/art/tiggy-wave.png?v=2',worried:'/Tuckr/art/tiggy-wave.png?v=2',sleepy:'/Tuckr/art/tiggy-sleeping.png?v=2'};
+const ART={happy:'./art/tiggy-wave.png?v=3',cheering:'./art/tiggy-wave.png?v=3',worried:'./art/tiggy-wave.png?v=3',sleepy:'./art/tiggy-sleeping.png?v=3'};
 function tiggy(state='happy',size=150){
   const sleep=state==='sleepy',w=sleep?Math.round(size*1.5):Math.round(size*1.05),h=sleep?w:Math.round(size*1.6);
   const fx=state==='cheering'?'<span class="tg-fx f1">✨</span><span class="tg-fx f2">⭐</span>':state==='worried'?'<span class="tg-fx drop">💧</span>':'';
