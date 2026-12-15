@@ -166,7 +166,7 @@ nav.bar button.on{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,
 .tg-fx.f1{top:6%;left:2%}.tg-fx.f2{top:16%;right:0;animation-delay:.4s}
 .tg-fx.drop{top:12%;right:6%;font-size:28px;animation:tg-drip 1.8s ease-in infinite}
 @keyframes tg-drip{0%{transform:translateY(-6px);opacity:0}30%{opacity:1}100%{transform:translateY(22px);opacity:0}}
-.say{text-align:center;font-weight:800;font-size:17px;margin:10px 4px 18px;color:var(--ink);text-wrap:balance}
+.say{position:relative;z-index:4;text-align:center;font-weight:800;font-size:17px;margin:10px 4px 18px;color:var(--ink);text-wrap:balance}
 .say small{display:block;color:var(--dim);font-size:14px;margin-top:6px;font-weight:700}
 
 /* ---------- Forms ---------- */
@@ -261,6 +261,19 @@ details p b{color:var(--ink)}
 .axis span{flex:1;text-align:center;font-size:11px;color:var(--faint);font-weight:800}
 h3.sec{font-size:18px;margin-bottom:4px}
 
+/* ---------- Home hero scene ---------- */
+.scene{position:relative;height:320px;margin:-6px -18px 14px;overflow:visible}
+.scene .cl{position:absolute;border-radius:50%;pointer-events:none}
+.scene .cl.back{left:-18%;right:-18%;bottom:-40px;height:190px;background:radial-gradient(70% 90% at 50% 100%,rgba(214,198,255,.8),rgba(160,136,240,.5) 55%,transparent 76%)}
+.scene .cl.b1{left:-8%;bottom:-6px;width:58%;height:92px;background:radial-gradient(60% 90% at 50% 100%,rgba(222,208,255,.85),rgba(170,148,245,.5) 60%,transparent 78%)}
+.scene .cl.b2{right:-10%;bottom:-8px;width:62%;height:104px;background:radial-gradient(60% 90% at 50% 100%,rgba(214,198,255,.8),rgba(160,136,240,.5) 60%,transparent 78%)}
+.scene .cl.front{left:-12%;right:-12%;bottom:-18px;height:78px;z-index:3;background:radial-gradient(60% 100% at 50% 100%,rgba(222,208,255,.98),rgba(176,152,248,.85) 55%,rgba(140,116,232,0) 80%);filter:blur(1px)}
+.scene .tg{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);z-index:2}
+.scene .spark{position:absolute;z-index:1;color:#ffe9b0;text-shadow:0 0 10px rgba(255,233,176,.9);animation:twinkle 3s ease-in-out infinite}
+body[data-view=home] .nav-hills{display:block}
+.nav-hills{display:none;position:fixed;left:-20%;right:-20%;bottom:-70px;height:200px;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 80% at 50% 100%,rgba(168,146,245,.55),rgba(120,98,215,.3) 60%,transparent 78%)}
+
 /* ---------- Big pop-up ---------- */
 #takeover{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:calc(22px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));overflow:auto;
   background:radial-gradient(80% 50% at 50% 18%,rgba(200,180,255,.5),transparent 70%),linear-gradient(#2a2275,#171044)}
@@ -297,7 +310,7 @@ h3.sec{font-size:18px;margin-bottom:4px}
 </style>
 </head>
 <body>
-<div id="sky"></div>
+<div id="sky"></div><div class="nav-hills"></div>
 <div id="app"></div>
 <div id="modal"></div>
 <div id="takeover" role="alertdialog" aria-live="assertive"></div>
@@ -573,7 +586,7 @@ function vHome(){
   const m=model(),st=S.streak,now=new Date();
   let kipState='happy',say='',sub='',cta='';
   switch(m.p){
-    case 'before': kipState='sleepy';say=`Wind-down starts in ${fmtDur(m.ws-now)}.`;cta=`<button class="btn" data-act="start-wind">Start wind-down</button>`;break;
+    case 'before': kipState='happy';say=`Wind-down starts in ${fmtDur(m.ws-now)}.`;cta=`<button class="btn" data-act="start-wind">Start wind-down</button>`;break;
     case 'wind':   kipState='happy';say='Wind-down time! Tap to start.';cta=`<button class="btn" data-act="start-wind">Start wind-down</button>`;break;
     case 'late':   kipState='worried';say='Did you make it to bed? Tap to check in.';cta=`<button class="btn btn-indigo" data-act="sleep-now">I'm going to sleep</button>`;break;
     case 'sleeping': kipState='sleepy';say='Shh… sleep tight.';sub='Check in when you wake up.';break;
@@ -601,15 +614,17 @@ function vHome(){
   }
   const lv=levelOf(S.xp),a=lvlStart(lv),b=lvlStart(lv+1),pct=Math.min(100,Math.round((S.xp-a)/(b-a)*100));
   return `<div class="top hdr"><span></span>${brand()}<button class="iconbtn round" data-act="nav" data-to="settings" aria-label="Settings">${icon.gear}</button></div>
+  <div class="scene"><span class="spark" style="left:10%;top:18%;font-size:16px">✦</span><span class="spark" style="left:24%;top:48%;font-size:11px;animation-delay:.8s">✦</span><span class="spark" style="right:14%;top:56%;font-size:14px;animation-delay:1.6s">✦</span>
+    <div class="cl back"></div><div class="cl b1"></div><div class="cl b2"></div>
+    ${tiggy(kipState,kipState==='sleepy'?140:165)}<div class="cl front"></div></div>
+  <div class="say">${say}${sub?`<small>${sub}</small>`:''}</div>
+  ${cta}
   <div class="glass card">
     <div class="streak"><div class="flame ${st.current?'':'cold'}">🔥</div>
       <div style="flex:1"><div class="big">${st.current}</div><div class="sub">night streak</div></div>
       <div style="text-align:right"><div class="chip">🏆 Best ${st.best}</div><div style="height:6px"></div><div class="chip">❄️ ${st.freezes}</div></div></div>
     <div class="dots">${dots}</div>
   </div>
-  <div class="kipwrap">${tiggy(kipState,150)}</div>
-  <div class="say">${say}${sub?`<small>${sub}</small>`:''}</div>
-  ${cta}
   <div class="glass card"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b style="font-size:17px;font-weight:900">Shower time</b><div class="sub">Daily · ${S.user.showerTime||'08:00'}</div></div><div style="text-align:right"><b style="font-size:24px;font-weight:900">${fmtDur(nextShower(now)-now)}</b><div class="sub">until your shower</div></div></div></div>
   <div class="glass card"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
     <b style="font-size:17px;font-weight:900">Level ${lv} · ${titleOf(lv)}</b><span class="sub">${S.xp} XP</span></div>
