@@ -453,10 +453,10 @@ function vOnboarding(){
   const s=ui.obStep,u=S.user;
   const prog=`<div class="chunks">${[0,1,2,3,4].map(i=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div>`;
   let body='';
-  if(s===0) body=`<div class="center"><img class="appicon big" src="${ICON}" alt="tukr"><div class="tagline">Sign off • Sleep on time</div>
+  if(s===0) body=`<div class="center"><img class="appicon big" src="${ICON}" alt="Tuckr"><div class="tagline">Sign off • Sleep on time</div>
       <div class="kipwrap" style="margin-top:14px">${kip('happy',150)}</div>
       <h1>Hi, I'm Kip. Let's fix your bedtime.</h1>
-      <p class="lead">tukr turns bedtime into a game. Wind down, lights out, check in, keep the streak.</p></div>
+      <p class="lead">Tuckr turns bedtime into a game. Wind down, lights out, check in, keep the streak.</p></div>
       <label class="f"><span>What should I call you? (optional)</span><input type="text" data-bind="user.name" value="${esc(u.name)}" maxlength="24" placeholder="Your name" autocomplete="given-name"></label>
       <div class="spacer"></div><button class="btn" data-act="ob-next">Let's go</button>`;
   if(s===1) body=`<div class="center"><div class="kipwrap">${kip('sleepy',110)}</div><h1>When do you sleep?</h1><p class="lead">Kip will count down to your bedtime.</p></div>
@@ -467,7 +467,7 @@ function vOnboarding(){
       <div class="spacer"></div><button class="btn" data-act="ob-next">Continue</button><button class="link" data-act="ob-back">Back</button>`;
   if(s===2) body='<div class="center"><div class="kipwrap">'+kip('happy',110)+'</div><h1>When do you shower?</h1><p class="lead">Kip will remind you every day at your chosen time.</p></div><div class="glass card"><label class="f" style="margin:0"><span>Daily shower time</span><input type="time" data-bind="user.showerTime" value="'+esc(u.showerTime||'08:00')+'"></label><p class="sub" style="margin-top:12px">Change this or turn the reminder off in Settings whenever you like.</p></div><div class="spacer"></div><button class="btn" data-act="ob-next">Continue</button><button class="link" data-act="ob-back">Back</button>';
   if(s===3) body=`<div class="center"><div class="kipwrap">${kip('happy',110)}</div><h1>Want a nudge?</h1>
-      <p class="lead">tukr can send a reminder when wind-down starts and when it's lights-out. Heads up: browsers only allow this while the tab is open.</p></div>
+      <p class="lead">Tuckr can send a reminder when wind-down starts and when it's lights-out. Heads up: browsers only allow this while the tab is open.</p></div>
       <button class="btn btn-indigo" data-act="ob-notif">Turn on reminders</button>
       <button class="btn btn-glass" data-act="ob-skipnotif">Maybe later</button><div class="spacer"></div><button class="link" data-act="ob-back">Back</button>`;
   if(s===4) body=`<div class="center"><div class="kipwrap">${kip('cheering',130)}</div><h1>One pro tip</h1>
@@ -623,21 +623,21 @@ function vSettings(){
     <div class="f" style="margin:0"><span style="display:block;margin:0 0 6px 2px;color:var(--dim);font-weight:800;font-size:14px">Wind-down lead time</span>${leadSeg()}</div>
   </div>
   <div class="glass card">
-    <div class="row"><div><b>Strict mode</b><small>Kip asks if you reopen tukr after lights-out</small></div>${sw('settings.strictMode',s.strictMode)}</div>
+    <div class="row"><div><b>Strict mode</b><small>Kip asks if you reopen Tuckr after lights-out</small></div>${sw('settings.strictMode',s.strictMode)}</div>
     <div class="row"><div><b>Notifications</b><small>${denied?'Blocked in your browser settings':'Reminders while this tab is open'}</small></div>${sw('settings.notifications',s.notifications)}</div>
     <div class="row"><div><b>Shower reminder</b><small>Daily at ${u.showerTime||'08:00'}</small></div>${sw('settings.showerReminder',s.showerReminder!==false)}</div>
   </div>
   <div class="glass card"><details><summary>How it works</summary>
-    <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So tukr is a ritual, a commitment device and a tracker.</p>
+    <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px"><b>Strict mode:</b> if you reopen tukr more than 2 minutes after lights-out, Kip asks if you're really asleep. Three peeks in one night counts as a miss.</p>
+    <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Kip asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
     <button class="btn btn-glass" style="margin:10px 0" data-act="export">Export JSON</button>
     <button class="btn btn-glass" style="margin:0 0 10px" data-act="import">Import JSON</button>
     <button class="btn btn-red" style="margin:0" data-act="reset-ask">Reset all data</button></div>
-  <div class="center sub" style="margin-top:8px">tukr · sign off, sleep on time</div>`;
+  <div class="center sub" style="margin-top:8px">Tuckr · sign off, sleep on time</div>`;
 }
 
 /* =========================================================
@@ -798,10 +798,10 @@ const A={
     save('settings');render();
   },
   export:()=>{
-    const data={app:'tukr',version:1,exportedAt:new Date().toISOString(),...Object.fromEntries(Object.keys(K).map(k=>[k,S[k]]))};
+    const data={app:'Tuckr',version:1,exportedAt:new Date().toISOString(),...Object.fromEntries(Object.keys(K).map(k=>[k,S[k]]))};
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
-    a.download=`tukr-backup-${ymd(new Date())}.json`;document.body.appendChild(a);a.click();a.remove();
+    a.download=`Tuckr-backup-${ymd(new Date())}.json`;document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Backup downloaded');
   },
   import:()=>$('#imp').click(),
@@ -834,7 +834,7 @@ $('#imp').addEventListener('change',async e=>{
     const def=DEF();
     for(const k of Object.keys(K)) if(d[k]!==undefined) S[k]=(typeof def[k]==='object'&&!Array.isArray(def[k]))?Object.assign(def[k],d[k]):d[k];
     S.onboardingDone=d.onboardingDone!==false;save();toast('Imported. Welcome back!');go('home');
-  }catch(err){toast("That file doesn't look like a tukr backup")}
+  }catch(err){toast("That file doesn't look like a Tuckr backup")}
 });
 
 /* =========================================================
