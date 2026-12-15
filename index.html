@@ -339,37 +339,44 @@ const titleOf=l=>TITLES[Math.min(l-1,TITLES.length-1)];
    Kip the koala
    ========================================================= */
 function kip(state='happy',size=150){
-  const B='#aab4dc',B2='#8e98c6',INK='#1b1f3b';
-  const open=x=>`<circle cx="${x}" cy="56" r="5" fill="${INK}"/><circle cx="${x+1.7}" cy="54" r="1.8" fill="#fff"/>`;
-  const arc=(x,up)=>`<path d="M${x-6} 58q6 ${up?-8:6} 12 0" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/>`;
-  let eyes,mouth,extra='',arms='';
+  const ink='#34334f',fur='#b9c2df',dark='#8995bd';
+  let eyes='',mouth='',arms='',extras='';
   if(state==='sleepy'){
-    eyes=arc(44,false)+arc(76,false);
-    mouth=`<path d="M55 81q5 3 10 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
-    extra=`<text class="zz" x="92" y="30">z</text><text class="zz" x="100" y="20">Z</text>`;
-  }else if(state==='cheering'){
-    eyes=arc(44,true)+arc(76,true);
-    mouth=`<path d="M50 78q10 15 20 0z" fill="#3b2a45"/><path d="M55 86q5 4 10 0q-5-3-10 0z" fill="#ff8fa3"/>`;
-    arms=`<ellipse cx="14" cy="70" rx="8" ry="16" transform="rotate(-30 14 70)" fill="${B2}"/><ellipse cx="106" cy="70" rx="8" ry="16" transform="rotate(30 106 70)" fill="${B2}"/>`;
+    eyes='<path d="M43 61q7 7 14 0M83 61q7 7 14 0" fill="none" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/>';
+    mouth='<path d="M64 82q6 4 12 0" fill="none" stroke="'+ink+'" stroke-width="3.5" stroke-linecap="round"/>';
+    extras='<text class="zz" x="106" y="32">z</text><text class="zz" x="114" y="20">Z</text>';
   }else if(state==='worried'){
-    eyes=open(44)+open(76)+`<path d="M36 47L51 42M84 47L69 42" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
-    mouth=`<path d="M53 85q7-7 14 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
-    extra=`<path d="M99 36q7 10 0 14q-7-4 0-14z" fill="#8fd3ff"/>`;
+    eyes='<ellipse cx="51" cy="60" rx="4.5" ry="6" fill="'+ink+'"/><ellipse cx="89" cy="60" rx="4.5" ry="6" fill="'+ink+'"/><path d="M42 49l14 4M98 49l-14 4" stroke="'+ink+'" stroke-width="3.5" stroke-linecap="round"/>';
+    mouth='<path d="M66 84q6-8 12 0" fill="none" stroke="'+ink+'" stroke-width="3.5" stroke-linecap="round"/>';
+    extras='<path d="M111 38q8 12 0 17q-8-5 0-17z" fill="#83d8f5"/>';
+  }else if(state==='cheering'){
+    eyes='<path d="M43 61q7-10 14 0M83 61q7-10 14 0" fill="none" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/>';
+    mouth='<path d="M62 78q9 18 18 0z" fill="#49364f"/><path d="M67 88q5 3 9 0" fill="none" stroke="#ff9eae" stroke-width="3" stroke-linecap="round"/>';
+    arms='<path d="M34 92q-19-2-19-24M106 92q19-2 19-24" fill="none" stroke="'+dark+'" stroke-width="13" stroke-linecap="round"/>';
+    extras='<path d="M22 35l4-8 4 8 8 4-8 4-4 8-4-8-8-4zM111 25l3-6 3 6 6 3-6 3-3 6-3-6-6-3z" fill="#ffe28a"/>';
   }else{
-    eyes=arc(44,true)+arc(76,true);
-    mouth=`<path d="M52 79q8 8 16 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+    eyes='<ellipse cx="51" cy="60" rx="4.5" ry="6" fill="'+ink+'"/><ellipse cx="89" cy="60" rx="4.5" ry="6" fill="'+ink+'"/><circle cx="52.5" cy="58" r="1.6" fill="#fff"/><circle cx="90.5" cy="58" r="1.6" fill="#fff"/>';
+    mouth='<path d="M64 80q7 8 14 0" fill="none" stroke="'+ink+'" stroke-width="3.5" stroke-linecap="round"/>';
   }
-  return `<svg class="kip ${state}" width="${size}" height="${size}" viewBox="0 0 120 120" role="img" aria-label="Kip the koala looking ${state}">
-    <defs><radialGradient id="kg" cx="35%" cy="25%" r="80%"><stop offset="0" stop-color="#cdd5f5"/><stop offset="1" stop-color="${B}"/></radialGradient></defs>
-    <circle cx="22" cy="36" r="20" fill="url(#kg)"/><circle cx="98" cy="36" r="20" fill="url(#kg)"/>
-    <circle cx="22" cy="36" r="11" fill="#f6b9c9"/><circle cx="98" cy="36" r="11" fill="#f6b9c9"/>
+  return `<svg class="kip ${state}" width="${size}" height="${size}" viewBox="0 0 140 140" role="img" aria-label="Kip the koala looking ${state}">
+    <defs>
+      <radialGradient id="kip-fur" cx="34%" cy="22%" r="82%"><stop offset="0" stop-color="#edf0ff"/><stop offset=".58" stop-color="${fur}"/><stop offset="1" stop-color="${dark}"/></radialGradient>
+      <radialGradient id="kip-ear" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="#f7c7d2"/><stop offset="1" stop-color="#d99eaf"/></radialGradient>
+      <linearGradient id="kip-belly" x2="0" y2="1"><stop stop-color="#f8f7ff"/><stop offset="1" stop-color="#dce2f5"/></linearGradient>
+    </defs>
+    <ellipse cx="70" cy="126" rx="34" ry="6" fill="#080d22" opacity=".22"/>
     ${arms}
-    <ellipse cx="60" cy="64" rx="42" ry="38" fill="url(#kg)"/>
-    <ellipse cx="60" cy="77" rx="22" ry="15" fill="#dde2f6"/>
-    <circle cx="33" cy="70" r="6" fill="#ffa8bb" opacity=".45"/><circle cx="87" cy="70" r="6" fill="#ffa8bb" opacity=".45"/>
+    <ellipse cx="70" cy="111" rx="34" ry="27" fill="url(#kip-fur)"/>
+    <ellipse cx="70" cy="111" rx="19" ry="17" fill="url(#kip-belly)"/>
+    <circle cx="28" cy="43" r="25" fill="url(#kip-fur)"/><circle cx="112" cy="43" r="25" fill="url(#kip-fur)"/>
+    <circle cx="28" cy="43" r="15" fill="url(#kip-ear)"/><circle cx="112" cy="43" r="15" fill="url(#kip-ear)"/>
+    <ellipse cx="70" cy="67" rx="48" ry="46" fill="url(#kip-fur)"/>
+    <ellipse cx="70" cy="83" rx="27" ry="20" fill="url(#kip-belly)"/>
+    <ellipse cx="43" cy="76" rx="8" ry="5" fill="#f39eaf" opacity=".42"/><ellipse cx="97" cy="76" rx="8" ry="5" fill="#f39eaf" opacity=".42"/>
     ${eyes}
-    <ellipse cx="60" cy="66" rx="9.5" ry="7" fill="#3b3f63"/><ellipse cx="57" cy="64" rx="3" ry="1.8" fill="#fff" opacity=".45"/>
-    ${mouth}${extra}
+    <ellipse cx="70" cy="72" rx="11" ry="14" fill="#454963"/><ellipse cx="66" cy="66" rx="3.5" ry="2.5" fill="#fff" opacity=".65"/>
+    ${mouth}${extras}
+    <path d="M34 33q8-13 20-12M86 21q13 0 20 12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".28"/>
   </svg>`;
 }
 
