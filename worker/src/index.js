@@ -58,6 +58,7 @@ async function sendPush(env, sub, payload) {
   const res = await fetch(sub.endpoint, { method: 'POST', body, headers: {
     Authorization: await vapidAuth(env, sub.endpoint), 'Content-Encoding': 'aes128gcm',
     'Content-Type': 'application/octet-stream', TTL: '3600', Urgency: 'high' } });
+  if (res.status >= 300) { let t = ''; try { t = (await res.text()).slice(0, 300) } catch (e) {} sendPush.lastBody = t }
   return res.status;
 }
 
@@ -178,7 +179,7 @@ async function api(req, env) {
   if (url.pathname === '/test') {
     const u = await env.TUCKR.get(key, 'json'); if (!u) return json({ error: 'not subscribed' }, 404);
     const code = await sendPush(env, u.sub, { kind: 'test', title: 'Tuckr is connected 🐨', body: 'Tiggy can reach you now, even when the app is closed.' });
-    return json({ ok: code < 300, status: code });
+    return json({ ok: code < 300, status: code, detail: code < 300 ? '' : (sendPush.lastBody || ''), host: new URL(u.sub.endpoint).hostname });
   }
   return json({ error: 'not found' }, 404);
 }

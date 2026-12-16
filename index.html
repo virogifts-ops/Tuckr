@@ -975,7 +975,7 @@ async function pushDisable(){
 }
 async function pushTest(){
   try{const r=await fetch(PUSH_API+'/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:pid()})});
-    const j=await r.json();toast(j.ok?'Test sent. It should arrive in a few seconds.':(j.error==='not subscribed'?'Server has no subscription for this phone. Turn reminders off and on.':'Server could not deliver (status '+(j.status||r.status)+'). Turn reminders off and on.'))}catch(e){toast("Couldn't reach the reminder server")}
+    const j=await r.json();toast(j.ok?'Test sent. It should arrive in a few seconds.':(j.error==='not subscribed'?'Server has no subscription for this phone. Turn reminders off and on.':'Server could not deliver (status '+(j.status||r.status)+(j.detail?' '+j.detail:'')+')'))}catch(e){toast("Couldn't reach the reminder server")}
 }
 async function closePushNotes(kind){try{const reg=await navigator.serviceWorker.getRegistration();const ns=reg?await reg.getNotifications({tag:'tuckr-'+kind}):[];ns.forEach(n=>n.close());navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}}
 
