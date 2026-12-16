@@ -736,7 +736,7 @@ function vSettings(){
     <div class="row"><div><b>Strict mode</b><small>Tiggy asks if you reopen Tuckr after lights-out</small></div>${sw('settings.strictMode',s.strictMode)}</div>
     <div class="row"><div><b>Notifications</b><small>${denied?'Blocked in your browser settings':'Reminders while this tab is open'}</small></div>${sw('settings.notifications',s.notifications)}</div>
     <div class="row"><div><b>Reminders when closed</b><small>${pushStatus()}</small></div>${sw('settings.pushOn',!!s.pushOn)}</div>
-    <label class="f" style="margin:12px 0 0"><span class="sub" style="display:block;margin:0 0 6px 2px">Reminder server address</span><input type="text" data-pushapi value="${esc(PUSH_API.includes('__PUSH')?'':PUSH_API)}" placeholder="https://tuckr-push.yourname.workers.dev" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:15px;min-height:48px"></label>
+    <label class="f" style="margin:12px 0 0"><span class="sub" style="display:block;margin:0 0 6px 2px">Reminder server address</span><input type="text" data-pushapi value="${esc(PUSH_API)}" placeholder="https://tuckr-push.yourname.workers.dev" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:15px;min-height:48px"></label>
     ${s.pushOn?'<button class="btn btn-glass" style="margin:10px 0 0" data-act="push-test">Send a test notification</button>':''}
     <div class="row"><div><b>Big pop-up</b><small>A full-screen Tiggy when a reminder lands while you're in the app</small></div>${sw('settings.bigPopup',s.bigPopup!==false)}</div>
     <div class="row"><div><b>Shower reminder</b><small>Daily at ${u.showerTime||'08:00'}</small></div>${sw('settings.showerReminder',s.showerReminder!==false)}</div>
@@ -917,7 +917,7 @@ function showPending(kindHint){
   showTakeover(p.kind,p.msg);return true;
 }
 /* ---- Push when the app is closed (Cloudflare Worker) ---- */
-let PUSH_API=(()=>{try{return localStorage.getItem('tukr.pushapi')||''}catch(e){return ''}})()||'__PUSH_API__';   // worker URL: set in Settings, or replace the placeholder
+let PUSH_API=(()=>{try{return localStorage.getItem('tukr.pushapi')||''}catch(e){return ''}})()||'https://tuckr-push.virogifts.workers.dev';   // worker URL: set in Settings, or replace the placeholder
 const u8=b=>{b=b.replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';return Uint8Array.from(atob(b),c=>c.charCodeAt(0))};
 const pushSupported=()=>!!PUSH_API&&!PUSH_API.includes('__PUSH')&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 function pid(){let i=localStorage.getItem('tukr.pid');if(!i){i=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2));localStorage.setItem('tukr.pid',i)}return i}
@@ -1120,7 +1120,7 @@ document.addEventListener('change',e=>{
   const el=e.target.closest('[data-pushapi]');if(!el) return;
   let v=el.value.trim();if(v&&!/^https?:\/\//.test(v)) v='https://'+v;v=v.replace(/\/+$/,'');
   try{localStorage.setItem('tukr.pushapi',v)}catch(x){}
-  PUSH_API=v||'__PUSH_API__';toast(v?'Saved. Now switch on “Reminders when closed”.':'Cleared');render();
+  PUSH_API=v||'https://tuckr-push.virogifts.workers.dev';toast(v?'Saved. Now switch on “Reminders when closed”.':'Cleared');render();
 });
 document.addEventListener('input',bind);
 document.addEventListener('change',bind);
