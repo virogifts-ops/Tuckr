@@ -324,12 +324,12 @@ body[data-view=home] .nav-hills{display:block}
 /* =========================================================
    Storage
    ========================================================= */
-const K={user:'tukr.user',settings:'tukr.settings',streak:'tukr.streak',xp:'tukr.xp',nights:'tukr.nights',onboardingDone:'tukr.onboardingDone'};
+const K={user:'tukr.user',settings:'tukr.settings',streak:'tukr.streak',xp:'tukr.xp',nights:'tukr.nights',showers:'tukr.showers',onboardingDone:'tukr.onboardingDone'};
 const DEF=()=>({
   user:{name:'',bedtime:'23:00',waketime:'07:00',showerTime:'08:00'},
   settings:{strictMode:true,notifications:true,windDownMinutes:30,showerReminder:true},
   streak:{current:0,best:0,freezes:1,lastSuccessNight:null},
-  xp:0,nights:[],onboardingDone:false
+  xp:0,nights:[],showers:[],onboardingDone:false
 });
 function load(){
   const d=DEF();
@@ -341,6 +341,7 @@ function load(){
     }catch(e){}
   }
   if(!Array.isArray(d.nights)) d.nights=[];
+  if(!Array.isArray(d.showers)) d.showers=[];
   return d;
 }
 function save(...keys){
@@ -384,6 +385,9 @@ function wakeMoment(ds){
   return d;
 }
 const windStart=ds=>new Date(bedMoment(ds).getTime()-S.settings.windDownMinutes*60000);
+const SHOWER_XP=10;
+const showerDone=(ds=ymd(new Date()))=>S.showers.some(x=>x.date===ds);
+function showerStreak(){let n=0,d=new Date();if(!showerDone(ymd(d)))d=addDays(d,-1);while(showerDone(ymd(d))){n++;d=addDays(d,-1)}return n}
 function nextShower(now=new Date()){const d=new Date(now),parts=String(S.user.showerTime||'08:00').split(':').map(Number);d.setHours(parts[0]||0,parts[1]||0,0,0);if(d<=now)d.setDate(d.getDate()+1);return d;}
 function currentNightDate(now=new Date()){
   const y=ymd(addDays(now,-1));
@@ -625,13 +629,20 @@ function vHome(){
       <div style="text-align:right"><div class="chip">🏆 Best ${st.best}</div><div style="height:6px"></div><div class="chip">❄️ ${st.freezes}</div></div></div>
     <div class="dots">${dots}</div>
   </div>
-  <div class="glass card"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b style="font-size:17px;font-weight:900">Shower time</b><div class="sub">Daily · ${S.user.showerTime||'08:00'}</div></div><div style="text-align:right"><b style="font-size:24px;font-weight:900">${fmtDur(nextShower(now)-now)}</b><div class="sub">until your shower</div></div></div></div>
+  ${showerCard(now)}
   <div class="glass card"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
     <b style="font-size:17px;font-weight:900">Level ${lv} · ${titleOf(lv)}</b><span class="sub">${S.xp} XP</span></div>
     <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
     <div class="sub" style="margin-top:8px">${b-S.xp} XP to level ${lv+1}</div></div>`;
 }
 
+function showerCard(now){
+  const done=showerDone(),sk=showerStreak(),streakTxt=sk>1?` · 🚿 ${sk}-day streak`:'';
+  if(done) return `<div class="glass card"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b style="font-size:17px;font-weight:900">Showered ✓</b><div class="sub">+${SHOWER_XP} XP earned today${streakTxt}</div></div><div style="font-size:34px">🚿</div></div></div>`;
+  const t=S.user.showerTime||'08:00',p=t.split(':').map(Number),at=new Date(now);at.setHours(p[0]||0,p[1]||0,0,0);
+  const passed=now>=at;
+  return `<div class="glass card"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b style="font-size:17px;font-weight:900">Shower time</b><div class="sub">Daily · ${t}${streakTxt}</div></div><div style="text-align:right">${passed?`<b style="font-size:18px;font-weight:900">Time to shower</b>`:`<b style="font-size:24px;font-weight:900">${fmtDur(nextShower(now)-now)}</b>`}<div class="sub">${passed?'not done yet':'until your shower'}</div></div></div><button class="btn" style="margin:14px 0 0" data-act="shower-done">Done 🚿 +${SHOWER_XP} XP</button></div>`;
+}
 const CHECKS=[['🔕','Put phone on Do Not Disturb'],['💡','Dim the lights'],['🪥','Brush teeth / wash up'],['⏰',"Set tomorrow's alarm"],['📵','Put phone face down'],['📖','No screens — read a book']];
 function ringHTML(done){
   const C=2*Math.PI*30,off=C*(1-done/CHECKS.length);
@@ -708,6 +719,7 @@ function vStats(){
   }else chart=`<div class="sub" style="margin-top:10px">Hit “Goodnight” a few times and your lights-out times show up here.</div>`;
   return `<div class="top"><h2 style="font-size:28px">Stats</h2><span class="chip">❄️ ${st.freezes} freeze${st.freezes===1?'':'s'}</span></div>
   <div class="tiles"><div class="glass tile"><b>${st.current}🔥</b><span>Current</span></div><div class="glass tile"><b>${st.best}</b><span>Best</span></div><div class="glass tile"><b>${total}</b><span>Nights won</span></div></div>
+  <div class="glass card" style="display:flex;align-items:center;justify-content:space-between"><div><b style="font-size:17px;font-weight:900">🚿 Showers</b><div class="sub">${S.showers.length} logged · ${showerStreak()}-day streak</div></div><span class="chip">+${SHOWER_XP} XP each</span></div>
   <div class="glass card"><h3 class="sec">Last 8 weeks</h3><div class="heat" style="margin-top:12px">${heat}</div>
     <div class="legend"><span><i style="background:var(--green)"></i>Success</span><span><i style="background:var(--red)"></i>Miss</span><span><i style="background:rgba(255,255,255,.2)"></i>No data</span></div></div>
   <div class="glass card"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><b style="font-size:17px;font-weight:900">Level ${lv} · ${titleOf(lv)}</b><span class="sub">${S.xp} XP</span></div>
@@ -873,11 +885,12 @@ const TK={
   bed:{state:'happy',cta:"I'm going to sleep",act:'tk-sleep',vib:[250,100,250]},
   late:{state:'worried',cta:'Okay, going to sleep',act:'tk-sleep',vib:[400,120,400,120,400]},
   morning:{state:'cheering',cta:'Check in',act:'tk-checkin',vib:[120,80,120]},
-  shower:{state:'cheering',cta:'On it 🚿',act:'tk-close',vib:[80,60,80,60,80]}
+  shower:{state:'cheering',cta:'Done 🚿 +10 XP',act:'tk-shower',vib:[80,60,80,60,80]}
 };
 const snoozes={};
 function stillRelevant(kind){
-  if(kind==='shower'||kind==='test') return true;
+  if(kind==='shower') return !showerDone();
+  if(kind==='test') return true;
   if(kind==='morning') return !!pendingCheckin();
   const n=getNight(currentNightDate());
   return !(n&&['sleeping','success','missed'].includes(n.status));
@@ -888,7 +901,7 @@ function showTakeover(kind,msg){
   const can=kind!=='shower'&&kind!=='morning'&&(snoozes[currentNightDate()+kind]||0)<2;
   el.className='open k-'+kind;
   el.innerHTML=`<div class="tk-card"><div class="tk-art">${tiggy(t.state,170)}</div><h1>${esc(msg.title)}</h1><p>${esc(msg.body)}</p>
-    <button class="btn" data-act="${t.act}">${t.cta}</button>${can?`<button class="btn btn-glass" data-act="tk-snooze" data-kind="${kind}">Snooze 5 min</button>`:''}<button class="link" data-act="tk-close">Dismiss</button></div>`;
+    <button class="btn" data-act="${t.act}">${t.cta}</button>${can?`<button class="btn btn-glass" data-act="tk-snooze" data-kind="${kind}">Snooze 5 min</button>`:''}<button class="link" data-act="tk-close">${kind==='shower'?'Not yet':'Dismiss'}</button></div>`;
   try{localStorage.removeItem('tukr.pending');navigator.vibrate&&navigator.vibrate(t.vib)}catch(e){}
 }
 function closeTakeover(){const el=$('#takeover');el.className='';el.innerHTML=''}
@@ -1032,6 +1045,16 @@ const A={
   'tk-wind':()=>{closeTakeover();A['start-wind']()},
   'tk-sleep':()=>{closeTakeover();ensureNight(currentNightDate());ui.lightsFinal=false;go('lights')},
   'tk-close':()=>closeTakeover(),
+  'shower-done':()=>{
+    if(showerDone()){toast('Already logged today');return}
+    const before=levelOf(S.xp);
+    S.showers.push({date:ymd(new Date()),at:new Date().toISOString()});if(S.showers.length>200)S.showers=S.showers.slice(-200);
+    S.xp+=SHOWER_XP;save('showers','xp');
+    try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}
+    toast(levelOf(S.xp)>before?`Fresh! +${SHOWER_XP} XP · Level up! ⭐`:`Fresh! +${SHOWER_XP} XP 🚿`);
+    render();
+  },
+  'tk-shower':()=>{closeTakeover();A['shower-done']()},
   'tk-checkin':()=>{closeTakeover();A['to-checkin']()},
   'tk-snooze':el=>{const k=el.dataset.kind,key=currentNightDate()+k;snoozes[key]=(snoozes[key]||0)+1;closeTakeover();toast('Snoozed. Tiggy will be back in 5 minutes.');setTimeout(()=>deliver(k),5*60000)},
   preview:()=>{const ks=['wind','bed','late','morning','shower'];ui.pv=((ui.pv||0)+1)%ks.length;showTakeover(ks[ui.pv],pickMsg(ks[ui.pv]))},
