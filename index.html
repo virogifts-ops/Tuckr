@@ -772,7 +772,7 @@ function render(){
   }
   if(ui.view==='checkin'&&ui.result&&ui.result.ok) confetti();
 }
-function go(v){ui.view=v;ui.animate=true;window.scrollTo(0,0);render()}
+function go(v){if(v==='lights'||v==='wind')ui.nightDs=currentNightDate();ui.view=v;ui.animate=true;window.scrollTo(0,0);render()}
 function makeStars(){
   const box=$('#stars');if(!box)return;
   let h='';for(let i=0;i<46;i++){const s=1+Math.random()*2.5;
@@ -1131,9 +1131,18 @@ $('#imp').addEventListener('change',async e=>{
 /* =========================================================
    Lifecycle
    ========================================================= */
+/* Morning: leave stale night screens and go to the check-in (or home) once the night is over */
+function morningCheck(){
+  if(!S.onboardingDone||modalOpen()||ui.result) return false;
+  const ck=pendingCheckin();
+  if(ck&&['home','lights','wind'].includes(ui.view)){ui.ckDate=ck.nightDate;go('checkin');return true}
+  if((ui.view==='lights'||ui.view==='wind')&&ui.nightDs&&ui.nightDs!==currentNightDate()){go('home');return true}
+  return false;
+}
 function onWake(){
   housekeeping();
   if(!S.onboardingDone) return;
+  if(morningCheck()) return;
   if(showPending()||autoTakeover()) return;
   try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
   if(ui.view==='home'||ui.view==='lights'){
@@ -1150,6 +1159,7 @@ let tn=0;
 setInterval(()=>{
   tn++;
   if(ui.view==='wind') updateWindCount();
+  if(tn%10===0&&(ui.view==='lights'||ui.view==='wind')){housekeeping();morningCheck()}
   if(tn%20===0&&ui.view==='home'&&!modalOpen()) render();
   if(tn%15===0) notifTick();
 },1000);
