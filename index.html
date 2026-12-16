@@ -730,7 +730,7 @@ function vStats(){
 function pushStatus(){
   if(!('serviceWorker' in navigator)||!('PushManager' in window)) return 'On iPhone: tap Share, then Add to Home Screen, and open Tuckr from there';
   if(!PUSH_API||PUSH_API.includes('__PUSH')) return 'Paste your reminder server address below first';
-  return S.settings.pushOn?'On. Tuckr can remind you even when closed':'Off';
+  return S.settings.pushOn?(pushDiag?'Problem: '+pushDiag:'On. Tuckr can remind you even when closed'):(pushDiag||'Off');
 }
 function vSettings(){
   const u=S.user,s=S.settings;
@@ -939,26 +939,29 @@ function schedPayload(){
   return {tz:Intl.DateTimeFormat().resolvedOptions().timeZone,bed:S.user.bedtime,wake:S.user.waketime,lead:S.settings.windDownMinutes,
     shower:S.user.showerTime||'08:00',showerOn:S.settings.showerReminder!==false,name:S.user.name.trim(),streak:S.streak.current,on:S.settings.notifications!==false,nights};
 }
+let pushDiag='';
 async function pushSync(){
   if(!pushSupported()||!S.settings.pushOn) return false;
   try{
     const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
     if(!sub){S.settings.pushOn=false;save('settings');return false}
     const r=await fetch(PUSH_API+'/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:pid(),sub:sub.toJSON(),sched:schedPayload()})});
+    if(!r.ok) pushDiag='Server said '+r.status+' when saving';else pushDiag='';
     return r.ok;
-  }catch(e){return false}
+  }catch(e){pushDiag='Could not reach server ('+(e&&e.message||e)+')';return false}
 }
 let syncT;const schedSync=()=>{clearTimeout(syncT);syncT=setTimeout(pushSync,1500)};
 async function pushEnable(){
   if(!pushSupported()) return false;
   try{
     const reg=await navigator.serviceWorker.ready;
-    const {key}=await (await fetch(PUSH_API+'/vapid')).json();
+    const vr=await fetch(PUSH_API+'/vapid');if(!vr.ok) throw new Error('server '+vr.status);
+    const {key}=await vr.json();
     let sub=await reg.pushManager.getSubscription();
     if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)});
     S.settings.pushOn=true;save('settings');
     return await pushSync();
-  }catch(e){return false}
+  }catch(e){pushDiag='Could not turn on: '+(e&&e.message||e);return false}
 }
 async function pushDisable(){
   S.settings.pushOn=false;save('settings');
@@ -968,7 +971,7 @@ async function pushDisable(){
 }
 async function pushTest(){
   try{const r=await fetch(PUSH_API+'/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:pid()})});
-    const j=await r.json();toast(j.ok?'Test sent. It should arrive in a few seconds.':'Test failed. Try turning reminders off and on.')}catch(e){toast("Couldn't reach the reminder server")}
+    const j=await r.json();toast(j.ok?'Test sent. It should arrive in a few seconds.':(j.error==='not subscribed'?'Server has no subscription for this phone. Turn reminders off and on.':'Server could not deliver (status '+(j.status||r.status)+'). Turn reminders off and on.'))}catch(e){toast("Couldn't reach the reminder server")}
 }
 async function closePushNotes(kind){try{const reg=await navigator.serviceWorker.getRegistration();const ns=reg?await reg.getNotifications({tag:'tuckr-'+kind}):[];ns.forEach(n=>n.close());navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}}
 
@@ -1106,7 +1109,7 @@ const A={
       if(S.settings.pushOn){await pushDisable();render();return}
       if(!pushSupported()){toast(pushStatus());return}
       const ok=await askNotif();if(!ok){render();return}
-      const done=await pushEnable();toast(done?'Reminders on. Tap “Send a test” to check.':"Couldn't connect to the reminder server");render();return;
+      const done=await pushEnable();toast(done?'Reminders on. Tap “Send a test” to check.':(pushDiag||"Couldn't connect to the reminder server"));render();return;
     }
     if(key==='notifications'&&!S.settings.notifications){await askNotif()}
     else S.settings[key]=(key==='bigPopup'?S.settings.bigPopup===false:!S.settings[key]);
