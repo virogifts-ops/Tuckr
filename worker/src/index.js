@@ -210,7 +210,7 @@ export default{
     if(events.length){
      const marks=events.map(()=>'?').join(',');
      stmts.push(env.DB.prepare('DELETE FROM events WHERE device_id=? AND event_id NOT IN ('+marks+')').bind(d.id,...events.map(e=>e.id)));
-    }else stmts.push(env.DB.prepare('DELETE FROM events WHERE device_id=? AND status!='sent' AND status!='failed'').bind(d.id));
+    }else stmts.push(env.DB.prepare("DELETE FROM events WHERE device_id=? AND status!='sent' AND status!='failed'").bind(d.id));
     for(const e of events)stmts.push(env.DB.prepare("INSERT INTO events(device_id,event_id,title,body,kind,due_at,status,attempts,next_attempt_at) VALUES(?,?,?,?,?,?,'pending',0,?) ON CONFLICT(device_id,event_id) DO UPDATE SET title=excluded.title,body=excluded.body,kind=excluded.kind,status=CASE WHEN events.title!=excluded.title OR events.body!=excluded.body OR events.due_at!=excluded.due_at THEN 'pending' ELSE events.status END,attempts=CASE WHEN events.title!=excluded.title OR events.body!=excluded.body OR events.due_at!=excluded.due_at THEN 0 ELSE events.attempts END,next_attempt_at=CASE WHEN events.title!=excluded.title OR events.body!=excluded.body OR events.due_at!=excluded.due_at THEN excluded.next_attempt_at ELSE events.next_attempt_at END").bind(d.id,e.id,e.title,e.body,e.kind,Math.round(e.due),now));
     await env.DB.batch(stmts);
    }catch(err){console.error('Tuckr schedule rebuild failed',d.id,String(err?.message||err))}
