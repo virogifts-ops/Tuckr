@@ -332,7 +332,7 @@ let _lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-_lt<3
 const K={user:'tukr.user',settings:'tukr.settings',streak:'tukr.streak',xp:'tukr.xp',nights:'tukr.nights',showers:'tukr.showers',onboardingDone:'tukr.onboardingDone'};
 const DEF=()=>({
   user:{name:'',bedtime:'23:00',waketime:'07:00',showerTime:'08:00'},
-  settings:{strictMode:true,notifications:true,windDownMinutes:30,showerReminder:true},
+  settings:{strictMode:true,notifications:true,windDownMinutes:30,showerReminder:true,weekendFree:true},
   streak:{current:0,best:0,freezes:1,lastSuccessNight:null},
   xp:0,nights:[],showers:[],onboardingDone:false
 });
@@ -398,6 +398,7 @@ function currentNightDate(now=new Date()){
   const y=ymd(addDays(now,-1));
   return now<wakeMoment(y)?y:ymd(now);
 }
+const isRest=ds=>S.settings.weekendFree!==false&&[5,6].includes(parseYmd(ds).getDay());
 const getNight=ds=>S.nights.find(n=>n.nightDate===ds);
 function ensureNight(ds){
   let n=getNight(ds);
@@ -527,6 +528,7 @@ function model(now=new Date()){
   const ds=currentNightDate(now),n=getNight(ds),bm=bedMoment(ds),ws=windStart(ds);
   const base={ds,bm,ws,n};
   if(n&&n.status==='sleeping') return {p:'sleeping',...base};
+  if(n&&n.status==='rest') return {p:'done',...base,done:n};
   if(n&&n.status==='missed') return {p:'missed',...base};
   const today=ymd(now);
   const done=S.nights.filter(x=>x.checkedInAt&&ymd(new Date(x.checkedInAt))===today).sort((a,b)=>a.checkedInAt<b.checkedInAt?-1:1).pop();
@@ -541,7 +543,8 @@ function applySuccess(n,now=new Date()){
   const before=levelOf(S.xp);
   if(st.lastSuccessNight){
     const gap=Math.round((parseYmd(n.nightDate)-parseYmd(st.lastSuccessNight))/864e5);
-    if(gap>1) st.current=0;
+    let broke=false;for(let g=1;g<gap;g++){if(!isRest(ymd(addDays(parseYmd(st.lastSuccessNight),g)))){broke=true;break}}
+    if(broke) st.current=0;
   }
   st.current++; st.best=Math.max(st.best,st.current); st.lastSuccessNight=n.nightDate;
   if(st.current%7===0){res.xp+=20;if(st.freezes<2){st.freezes++;res.freezeEarned=true}}
@@ -551,6 +554,7 @@ function applySuccess(n,now=new Date()){
 }
 function applyMiss(n,now=new Date()){
   const st=S.streak,res={ok:false,xp:0,streak:0,freezeUsed:false};
+  if(isRest(n.nightDate)){n.status='rest';n.checkedInAt=now.toISOString();res.rest=true;res.streak=st.current;save('nights');return res}
   n.status='missed';n.checkedInAt=now.toISOString();
   if(st.freezes>0&&st.current>0){st.freezes--;st.lastSuccessNight=n.nightDate;n.freezeUsed=true;res.freezeUsed=true;res.streak=st.current}
   else{st.current=0}
@@ -607,9 +611,9 @@ function vHome(){
     case 'missed': kipState='worried';say="Missed one. No drama — tonight's a fresh start.";cta=`<button class="btn btn-indigo" data-act="start-wind">Restart wind-down</button><button class="btn btn-glass" style="margin:10px 0 0" data-act="sleep-now">Bedtime 🌙 Go to sleep now</button>`;break;
     case 'checkin': kipState='happy';say='Good morning! Ready to check in?';cta=`<button class="btn" data-act="to-checkin">Morning check-in</button>`;break;
     case 'done': {
-      const ok=m.done.status==='success';
-      kipState=ok?'cheering':'worried';
-      say=ok?'Nice. See you tonight. 🌙':"Missed one. No drama — tonight's a fresh start.";
+      const ok=m.done.status==='success',rest=m.done.status==='rest';
+      kipState=ok?'cheering':rest?'happy':'worried';
+      say=ok?'Nice. See you tonight. 🌙':rest?'Weekend night. Streak safe. 🌴':"Missed one. No drama — tonight's a fresh start.";
       break;}
   }
   let line;
@@ -617,6 +621,7 @@ function vHome(){
   else if(st.current>0) line=`You're on a ${st.current}-night streak! 🔥`;
   else line='Tiggy believes in you.';
   if(m.p==='before'||m.p==='wind') sub=line;
+  if(['before','wind','late'].includes(m.p)&&isRest(m.ds)) sub='Weekend night 🌴 Your streak is safe tonight.';
   if(m.p==='done'&&!sub) sub=line;
 
   const cur=currentNightDate(now);
@@ -694,6 +699,9 @@ function vCheckin(){
       ${r.leveled?`<p class="lead" style="color:var(--yellow)">⭐ Level up! You're now ${titleOf(levelOf(S.xp))}.</p>`:''}
       ${r.freezeEarned?`<p class="lead">You earned a streak freeze ❄️</p>`:''}
       <p class="lead">Tiggy is so proud of you.</p><button class="btn" data-act="ck-continue">Continue</button></div>`;
+    if(r.rest) return `<div class="center result"><div class="kipwrap" style="margin-top:20px">${tiggy('happy',170)}</div>
+      <h1>Weekend night 🌴</h1><p class="lead">No harm done. Your ${r.streak}-night streak is safe.</p>
+      <button class="btn" data-act="ck-continue">Continue</button></div>`;
     return `<div class="center result"><div class="kipwrap" style="margin-top:20px">${tiggy('worried',170)}</div>
       <h1>${r.freezeUsed?'Streak freeze used ❄️':'Missed one.'}</h1>
       <p class="lead">${r.freezeUsed?`Your ${r.streak}-night streak is safe. No drama.`:"No drama — tonight's a fresh start."}</p>
@@ -755,6 +763,7 @@ function vSettings(){
     <div class="f" style="margin:0">${lab('timer','Wind-down lead time')}${leadSeg()}</div>
   </div>
   <div class="glass card">
+    <div class="row"><div><b>Weekend nights are free</b><small>Fri and Sat nights never lose your streak or a freeze</small></div>${sw('settings.weekendFree',s.weekendFree!==false)}</div>
     <div class="row"><div><b>Strict mode</b><small>Tiggy asks if you reopen Tuckr after lights-out</small></div>${sw('settings.strictMode',s.strictMode)}</div>
     <div class="row"><div><b>Notifications</b><small>${denied?'Blocked in your browser settings':'Reminders while this tab is open'}</small></div>${sw('settings.notifications',s.notifications)}</div>
     <div class="row"><div><b>Reminders when closed</b><small>${pushStatus()}</small></div>${sw('settings.pushOn',!!s.pushOn)}</div>
@@ -903,7 +912,7 @@ function stillRelevant(kind){
   if(kind==='test') return true;
   if(kind==='morning') return !!pendingCheckin();
   const n=getNight(currentNightDate());
-  return !(n&&['sleeping','success','missed'].includes(n.status));
+  return !(n&&['sleeping','success','missed','rest'].includes(n.status));
 }
 function showTakeover(kind,msg){
   if(!S.onboardingDone||!TK[kind]) return;
@@ -945,7 +954,7 @@ const u8=b=>{b=b.replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';ret
 const pushSupported=()=>!!PUSH_API&&!PUSH_API.includes('__PUSH')&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 function pid(){let i=localStorage.getItem('tukr.pid');if(!i){i=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2));localStorage.setItem('tukr.pid',i)}return i}
 function schedPayload(){
-  const nights={};S.nights.slice().sort((a,b)=>a.nightDate<b.nightDate?-1:1).slice(-6).forEach(n=>nights[n.nightDate]=n.status);
+  const nights={};S.nights.slice().sort((a,b)=>a.nightDate<b.nightDate?-1:1).slice(-6).forEach(n=>nights[n.nightDate]=n.status==='rest'?'missed':n.status);
   return {tz:Intl.DateTimeFormat().resolvedOptions().timeZone,bed:S.user.bedtime,wake:S.user.waketime,lead:S.settings.windDownMinutes,
     shower:S.user.showerTime||'08:00',showerOn:S.settings.showerReminder!==false,name:S.user.name.trim(),streak:S.streak.current,on:S.settings.notifications!==false,nights};
 }
@@ -1005,7 +1014,7 @@ let autoShown={};try{autoShown=JSON.parse(localStorage.getItem('tukr.auto')||'{}
 function autoTakeover(){
   if(!S.onboardingDone||S.settings.bigPopup===false||modalOpen()||$('#takeover').classList.contains('open')) return false;
   const now=new Date(),ds=currentNightDate(now),n=getNight(ds);
-  if(n&&['sleeping','success','missed'].includes(n.status)) return false;
+  if(n&&['sleeping','success','missed','rest'].includes(n.status)) return false;
   if(pendingCheckin(now)) return false;
   const bm=bedMoment(ds),ws=windStart(ds);
   const kind=now>=new Date(bm.getTime()+15*60000)?'late':now>=bm?'bed':now>=ws?'wind':null;
@@ -1019,7 +1028,7 @@ function notifTick(){
   const now=new Date(),ds=currentNightDate(now),n=getNight(ds);
   const jobs=[];
   if(S.settings.showerReminder!==false){const at=new Date(now),p=String(S.user.showerTime||'08:00').split(':').map(Number);at.setHours(p[0]||0,p[1]||0,0,0);jobs.push([ymd(now)+'s',at,'shower'])}
-  if(!(n&&['sleeping','success','missed'].includes(n.status))){
+  if(!(n&&['sleeping','success','missed','rest'].includes(n.status))){
     jobs.push([ds+'w',windStart(ds),'wind'],[ds+'b',bedMoment(ds),'bed'],[ds+'l',new Date(bedMoment(ds).getTime()+15*60000),'late']);
   }
   for(const [key,t,kind] of jobs){
@@ -1062,6 +1071,7 @@ function missedModal(msg){
     <button class="btn btn-glass" style="margin:0" data-act="m-close">Close</button></div>`);
 }
 function strictMiss(n){
+  if(isRest(n.nightDate)){n.status='rest';n.skipMorning=true;save('nights');return}
   n.status='missed';n.skipMorning=true;S.streak.current=0;save('streak','nights');
 }
 
@@ -1119,11 +1129,12 @@ const A={
   'm-peek':()=>{
     const n=getNight(currentNightDate());closeModal();if(!n)return;
     n.slips=(n.slips||0)+1;
-    if(n.slips>=3){strictMiss(n);missedModal("That's 3 peeks in one night, so tonight counts as a miss. Tomorrow's a fresh start.");render();return}
+    if(n.slips>=3){strictMiss(n);if(n.status==='rest'){toast('Weekend night. Streak safe 🌴');go('home');return}missedModal("That's 3 peeks in one night, so tonight counts as a miss. Tomorrow's a fresh start.");render();return}
     save('nights');toast(`Logged (${n.slips}/3). Phone down, legend.`);
     ui.lightsFinal=true;go('lights');
   },
   'm-up':()=>{const n=getNight(currentNightDate());closeModal();if(!n)return;strictMiss(n);
+    if(n.status==='rest'){toast('Weekend night. Streak safe 🌴');go('home');return}
     missedModal("Still up? No drama. Tonight's marked and the streak resets, but tomorrow's a fresh start.");render()},
   'm-restart':()=>{closeModal();A['start-wind']()},
   'm-close':()=>{closeModal();go('home')},
