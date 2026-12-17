@@ -104,7 +104,7 @@ body[data-view=lights] #sky,body[data-view=wind] #sky .moon{display:none}
   box-shadow:inset 0 1.5px 0 rgba(255,255,255,.35),0 4px 0 rgba(0,0,0,.3);display:grid;place-items:center}
 .iconbtn svg{width:24px;height:24px}
 @keyframes bedglow{0%,100%{box-shadow:0 0 10px 1px rgba(160,136,255,.55),0 0 26px 4px rgba(124,100,255,.35),inset 0 1px 0 rgba(255,255,255,.4)}50%{box-shadow:0 0 18px 4px rgba(190,170,255,.95),0 0 44px 12px rgba(140,116,255,.6),inset 0 1px 0 rgba(255,255,255,.5)}}
-.bedfab{position:fixed;left:max(16px,calc(50% - 195px + 16px));top:calc(14px + env(safe-area-inset-top));z-index:40;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:0 12px;min-height:42px;font:inherit;font-weight:900;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#fff;cursor:pointer;background:linear-gradient(180deg,rgba(142,120,255,.97),rgba(88,66,208,.97));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:bedglow 2.4s ease-in-out infinite;white-space:nowrap}
+.bedfab{position:fixed;left:max(16px,calc(50% - 195px + 16px));top:92px;z-index:40;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:0 12px;min-height:42px;font:inherit;font-weight:900;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#fff;cursor:pointer;background:linear-gradient(180deg,rgba(142,120,255,.97),rgba(88,66,208,.97));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:bedglow 2.4s ease-in-out infinite;white-space:nowrap}
 .bedfab:active{transform:scale(.96)}
 /* Home: condensed to one screen */
 body[data-view=home] #app{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(100px + env(safe-area-inset-bottom))}
@@ -120,6 +120,7 @@ body[data-view=home] .dots{margin-top:10px}
 body[data-view=home] .dot{width:24px;height:24px}
 body[data-view=home] .dotcol{font-size:11px;gap:4px}
 body[data-view=home] .btn{min-height:50px}
+body[data-view=home] #app{touch-action:none}
 body[data-view=home] .btn.sm{min-height:42px;padding:0 14px;width:auto;margin:0;font-size:13px;white-space:nowrap}
 nav.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));
   width:min(92vw,400px);display:flex;padding:6px;border-radius:999px;z-index:5;
@@ -651,7 +652,7 @@ function vHome(){
     dots+=`<div class="dotcol"><div class="dot ${c}"></div>${DAYS[(d.getDay()+6)%7]}</div>`;
   }
   const lv=levelOf(S.xp),a=lvlStart(lv),b=lvlStart(lv+1),pct=Math.min(100,Math.round((S.xp-a)/(b-a)*100));
-  const hr=now.getHours(),bedfab=(m.p==='sleeping'||m.p==='checkin'||hr<19)?'':'<button class="bedfab" data-act="sleep-now">🌙 Bedtime</button>';
+  const hr=now.getHours(),bedfab=(m.p==='sleeping'||m.p==='checkin'||hr<19)?'':'<button class="bedfab" data-act="sleep-now">Bedtime</button>';
   return `${bedfab}<div class="top hdr"><span></span>${brand()}<span></span></div>
   <div class="scene" style="height:${sceneH()}px"><span class="spark" style="left:10%;top:18%;font-size:16px">✦</span><span class="spark" style="left:24%;top:48%;font-size:11px;animation-delay:.8s">✦</span><span class="spark" style="right:14%;top:56%;font-size:14px;animation-delay:1.6s">✦</span>
     <div class="cl back"></div><div class="cl b1"></div><div class="cl b2"></div>
@@ -796,7 +797,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 8</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 9</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
@@ -823,7 +824,18 @@ function render(){
     ui.bt=setInterval(()=>{inhale=!inhale;if(el)el.textContent=inhale?'breathe in…':'breathe out…'},4000);
   }
   if(ui.view==='checkin'&&ui.result&&ui.result.ok) confetti();
+  if(ui.view==='home') fitHome();
 }
+function fitHome(){
+  const sc=document.querySelector('#app .scene'),img=sc&&sc.querySelector('.tg-daily'),lv=document.querySelector('#app .lvlcard'),de=document.documentElement;
+  if(!sc) return;
+  const set=h=>{sc.style.height=h+'px';if(img){const k=Math.min(img.naturalHeight?1:1,1),r=(+img.getAttribute('width'))/(+img.getAttribute('height'));img.style.height=Math.max(70,h-30)+'px';img.style.width=Math.round(Math.max(70,h-30)*r)+'px'}};
+  let h=sc.offsetHeight;
+  for(let i=0;i<40&&de.scrollHeight>innerHeight+1&&h>96;i++){h=Math.max(96,h-Math.max(4,de.scrollHeight-innerHeight));set(h)}
+  if(de.scrollHeight>innerHeight+1&&lv){lv.style.display='none';set(Math.min(236,h+0))}
+  for(let i=0;i<20&&de.scrollHeight>innerHeight+1&&h>80;i++){h-=Math.max(4,de.scrollHeight-innerHeight);set(h)}
+}
+window.addEventListener('resize',()=>{if(ui.view==='home')render()});
 function go(v){if(v==='lights'||v==='wind')ui.nightDs=currentNightDate();ui.view=v;ui.animate=true;window.scrollTo(0,0);render()}
 function makeStars(){
   const box=$('#stars');if(!box)return;
