@@ -169,7 +169,7 @@ function makeEvents(s,now=Date.now()){
 async function api(req,env){
  const url=new URL(req.url);if(req.method==='OPTIONS')return new Response(null,{headers:cors});
  if(req.method==='GET'&&url.pathname==='/vapid')return json({key:(await getVapid(env)).pub});
- if(req.method==='GET'&&url.pathname==='/health'){const d=await env.DB.prepare('SELECT COUNT(*) n FROM devices').first(),q=await env.DB.prepare("SELECT COUNT(*) n FROM events WHERE status IN ('pending','sending')").first();return json({ok:true,devices:d.n,queued:q.n})}
+ if(req.method==='GET'&&url.pathname==='/health'){const d=await env.DB.prepare('SELECT COUNT(*) n FROM devices').first(),q=await env.DB.prepare("SELECT COUNT(*) n FROM events WHERE status='pending'").first();return json({ok:true,devices:d.n,queued:q.n})}
  if(req.method==='GET')return new Response('tuckr-push ok',{headers:cors});
  let b;try{b=await req.json()}catch{return json({error:'bad json'},400)}
  if(!goodId(b.id))return json({error:'bad id'},400);
@@ -181,14 +181,14 @@ async function api(req,env){
   const stmts=[];
   if(events.length){const marks=events.map(()=>'?').join(',');stmts.push(env.DB.prepare('DELETE FROM events WHERE device_id=? AND event_id NOT IN ('+marks+')').bind(b.id,...events.map(e=>e.id)))}
   else stmts.push(env.DB.prepare('DELETE FROM events WHERE device_id=?').bind(b.id));
-  for(const e of events)stmts.push(env.DB.prepare("INSERT INTO events(device_id,event_id,title,body,kind,due_at,status,attempts,next_attempt_at) VALUES(?,?,?,?,?,?,'pending',0,?) ON CONFLICT(device_id,event_id) DO UPDATE SET title=excluded.title,body=excluded.body,kind=excluded.kind,status=CASE WHEN events.status='sent' THEN 'sent' WHEN events.title!=excluded.title OR events.body!=excluded.body OR events.due_at!=excluded.due_at THEN 'pending' ELSE events.status END,attempts=CASE WHEN events.title!=excluded.title OR events.due_at!=excluded.due_at THEN 0 ELSE events.attempts END,next_attempt_at=CASE WHEN events.title!=excluded.title OR events.due_at!=excluded.due_at THEN excluded.next_attempt_at ELSE events.next_attempt_at END").bind(b.id,e.id,e.title,e.body,e.kind,Math.round(e.due),Date.now()));
+  for(const e of events)stmts.push(env.DB.prepare("INSERT INTO events(device_id,event_id,title,body,kind,due_at,status,attempts,next_attempt_at) VALUES(?,?,?,?,?,?,'pending',0,?) ON CONFLICT(device_id,event_id) DO UPDATE SET title=excluded.title,body=excluded.body,kind=excluded.kind,status=CASE WHEN events.status IN ('sent','sending') THEN events.status WHEN events.title!=excluded.title OR events.body!=excluded.body OR events.due_at!=excluded.due_at THEN 'pending' ELSE events.status END,attempts=CASE WHEN events.status IN ('sent','sending') THEN events.attempts WHEN events.title!=excluded.title OR events.due_at!=excluded.due_at THEN 0 ELSE events.attempts END,next_attempt_at=CASE WHEN events.status IN ('sent','sending') THEN events.next_attempt_at WHEN events.title!=excluded.title OR events.due_at!=excluded.due_at THEN excluded.next_attempt_at ELSE events.next_attempt_at END").bind(b.id,e.id,e.title,e.body,e.kind,Math.round(e.due),Date.now()));
   await env.DB.batch(stmts);return json({ok:true,scheduled:events.length});
  }
  if(url.pathname==='/test'){const r=await env.DB.prepare('SELECT subscription_json FROM devices WHERE id=?').bind(b.id).first();if(!r)return json({error:'not subscribed'},404);const code=await sendPush(env,JSON.parse(r.subscription_json),{kind:'test',title:'Tuckr is connected 🐨',body:'Tiggy can reach you now, even when the app is closed.'});return json({ok:code>=200&&code<300,status:code,detail:code>=300?(sendPush.lastBody||''):''})}
  return json({error:'not found'},404);
 }
 async function tick(env,e){
- const now=Date.now(),claim=await env.DB.prepare("UPDATE events SET status='sending',next_attempt_at=? WHERE device_id=? AND event_id=? AND status IN ('pending','sending') AND next_attempt_at<=?").bind(now+120000,e.device_id,e.event_id,now).run();
+ const now=Date.now(),claim=await env.DB.prepare("UPDATE events SET status='sending',next_attempt_at=? WHERE device_id=? AND event_id=? AND status='pending' AND next_attempt_at<=?").bind(now+120000,e.device_id,e.event_id,now).run();
  if(!claim.meta?.changes)return;
  try{
   const r=await env.DB.prepare('SELECT subscription_json FROM devices WHERE id=?').bind(e.device_id).first();if(!r)return;
@@ -196,7 +196,7 @@ async function tick(env,e){
   if(code>=200&&code<300)await env.DB.prepare("UPDATE events SET status='sent' WHERE device_id=? AND event_id=?").bind(e.device_id,e.event_id).run();
   else if(code===404||code===410)await env.DB.batch([env.DB.prepare('DELETE FROM events WHERE device_id=?').bind(e.device_id),env.DB.prepare('DELETE FROM devices WHERE id=?').bind(e.device_id)]);
   else throw new Error('Push service returned HTTP '+code);
- }catch(err){const a=(e.attempts||0)+1,failed=a>=5;await env.DB.prepare("UPDATE events SET status=?,attempts=?,next_attempt_at=? WHERE device_id=? AND event_id=?").bind(failed?'failed':'pending',a,now+(failed?86400000:60000*2**a),e.device_id,e.event_id).run();console.error('Tuckr push retry',e.kind,a,String(err?.message||err))}
+ }catch(err){const a=(e.attempts||0)+1;await env.DB.prepare("UPDATE events SET status='failed',attempts=?,next_attempt_at=? WHERE device_id=? AND event_id=? AND status='sending'").bind(a,now+86400000,e.device_id,e.event_id).run();console.error('Tuckr push delivery stopped to prevent duplicate retry',e.kind,a,String(err?.message||err))}
 }
 export default{
  fetch:(req,env)=>api(req,env).catch(e=>json({error:String(e?.message||e)},500)),
@@ -212,11 +212,11 @@ export default{
      const marks=events.map(()=>'?').join(',');
      stmts.push(env.DB.prepare('DELETE FROM events WHERE device_id=? AND event_id NOT IN ('+marks+')').bind(d.id,...events.map(e=>e.id)));
     }else stmts.push(env.DB.prepare("DELETE FROM events WHERE device_id=? AND status!='sent' AND status!='failed'").bind(d.id));
-    for(const e of events)stmts.push(env.DB.prepare("INSERT INTO events(device_id,event_id,title,body,kind,due_at,status,attempts,next_attempt_at) VALUES(?,?,?,?,?,?,'pending',0,?) ON CONFLICT(device_id,event_id) DO UPDATE SET title=excluded.title,body=excluded.body,kind=excluded.kind,status=CASE WHEN events.title!=excluded.title OR events.body!=excluded.body OR events.due_at!=excluded.due_at THEN 'pending' ELSE events.status END,attempts=CASE WHEN events.title!=excluded.title OR events.body!=excluded.body OR events.due_at!=excluded.due_at THEN 0 ELSE events.attempts END,next_attempt_at=CASE WHEN events.title!=excluded.title OR events.body!=excluded.body OR events.due_at!=excluded.due_at THEN excluded.next_attempt_at ELSE events.next_attempt_at END").bind(d.id,e.id,e.title,e.body,e.kind,Math.round(e.due),now));
+    for(const e of events)stmts.push(env.DB.prepare("INSERT INTO events(device_id,event_id,title,body,kind,due_at,status,attempts,next_attempt_at) VALUES(?,?,?,?,?,?,'pending',0,?) ON CONFLICT(device_id,event_id) DO UPDATE SET title=excluded.title,body=excluded.body,kind=excluded.kind,status=CASE WHEN events.status IN ('sent','sending') THEN events.status WHEN events.title!=excluded.title OR events.body!=excluded.body OR events.due_at!=excluded.due_at THEN 'pending' ELSE events.status END,attempts=CASE WHEN events.status IN ('sent','sending') THEN events.attempts WHEN events.title!=excluded.title OR events.body!=excluded.body OR events.due_at!=excluded.due_at THEN 0 ELSE events.attempts END,next_attempt_at=CASE WHEN events.status IN ('sent','sending') THEN events.next_attempt_at WHEN events.title!=excluded.title OR events.body!=excluded.body OR events.due_at!=excluded.due_at THEN excluded.next_attempt_at ELSE events.next_attempt_at END").bind(d.id,e.id,e.title,e.body,e.kind,Math.round(e.due),now));
     await env.DB.batch(stmts);
    }catch(err){console.error('Tuckr schedule rebuild failed',d.id,String(err?.message||err))}
   }
-  const due=await env.DB.prepare("SELECT device_id,event_id,title,body,kind,attempts FROM events WHERE status IN ('pending','sending') AND due_at<=? AND next_attempt_at<=? AND attempts<5 ORDER BY due_at LIMIT 100").bind(now,now).all();
+  const due=await env.DB.prepare("SELECT device_id,event_id,title,body,kind,attempts FROM events WHERE status='pending' AND due_at<=? AND next_attempt_at<=? AND attempts<5 ORDER BY due_at LIMIT 100").bind(now,now).all();
   for(const e of due.results||[])await tick(env,e);
  }
 };
