@@ -606,7 +606,7 @@ function vHome(){
   switch(m.p){
     case 'before': kipState='happy';say=`Wind-down starts in ${fmtDur(m.ws-now)}.`;cta=`<button class="btn" data-act="start-wind">Start wind-down</button><button class="btn btn-glass" style="margin:10px 0 0" data-act="sleep-now">Bedtime 🌙 Go to sleep now</button>`;break;
     case 'wind':   kipState='happy';say='Wind-down time! Tap to start.';cta=`<button class="btn" data-act="start-wind">Start wind-down</button><button class="btn btn-glass" style="margin:10px 0 0" data-act="sleep-now">Bedtime 🌙 Go to sleep now</button>`;break;
-    case 'late':   kipState='worried';say='Did you make it to bed? Tap to check in.';cta=`<button class="btn btn-indigo" data-act="sleep-now">I'm going to sleep</button>`;break;
+    case 'late':   kipState='worried';say='Did you make it to bed? Tap to check in.';cta=`<button class="btn btn-indigo" data-act="sleep-now">Bedtime 🌙 Go to sleep now</button>`;break;
     case 'sleeping': kipState='sleepy';say='Shh… sleep tight.';sub='Check in when you wake up.';break;
     case 'missed': kipState='worried';say="Missed one. No drama — tonight's a fresh start.";cta=`<button class="btn btn-indigo" data-act="start-wind">Restart wind-down</button><button class="btn btn-glass" style="margin:10px 0 0" data-act="sleep-now">Bedtime 🌙 Go to sleep now</button>`;break;
     case 'checkin': kipState='happy';say='Good morning! Ready to check in?';cta=`<button class="btn" data-act="to-checkin">Morning check-in</button>`;break;
@@ -632,7 +632,7 @@ function vHome(){
     dots+=`<div class="dotcol"><div class="dot ${c}"></div>${DAYS[(d.getDay()+6)%7]}</div>`;
   }
   const lv=levelOf(S.xp),a=lvlStart(lv),b=lvlStart(lv+1),pct=Math.min(100,Math.round((S.xp-a)/(b-a)*100));
-  return `<div class="top hdr"><span></span>${brand()}<button class="iconbtn round" data-act="nav" data-to="settings" aria-label="Settings">${icon.gear}</button></div>
+  return `<div class="top hdr"><span></span>${brand()}<span></span></div>
   <div class="scene"><span class="spark" style="left:10%;top:18%;font-size:16px">✦</span><span class="spark" style="left:24%;top:48%;font-size:11px;animation-delay:.8s">✦</span><span class="spark" style="right:14%;top:56%;font-size:14px;animation-delay:1.6s">✦</span>
     <div class="cl back"></div><div class="cl b1"></div><div class="cl b2"></div>
     ${kipState==='sleepy'?tiggy(kipState,110):dailyTiggy()}<div class="cl front"></div></div>
@@ -901,7 +901,7 @@ function pickMsg(kind){
 }
 const TK={
   wind:{state:'happy',cta:'Start wind-down',act:'tk-wind',vib:[120,80,120]},
-  bed:{state:'happy',cta:"I'm going to sleep",act:'tk-sleep',vib:[250,100,250]},
+  bed:{state:'happy',cta:'Bedtime 🌙 Go to sleep now',act:'tk-sleep',vib:[250,100,250]},
   late:{state:'worried',cta:'Okay, going to sleep',act:'tk-sleep',vib:[400,120,400,120,400]},
   morning:{state:'cheering',cta:'Check in',act:'tk-checkin',vib:[120,80,120]},
   shower:{state:'cheering',cta:'Done 🚿 +10 XP',act:'tk-shower',vib:[80,60,80,60,80]}
@@ -920,7 +920,7 @@ function showTakeover(kind,msg){
   const can=kind!=='shower'&&kind!=='morning'&&(snoozes[currentNightDate()+kind]||0)<2;
   el.className='open k-'+kind;
   el.innerHTML=`<div class="tk-card"><div class="tk-art">${tiggy(t.state,170)}</div><h1>${esc(msg.title)}</h1><p>${esc(msg.body)}</p>
-    <button class="btn" data-act="${t.act}">${t.cta}</button>${can?`<button class="btn btn-glass" data-act="tk-snooze" data-kind="${kind}">Snooze 5 min</button>`:''}<button class="link" data-act="tk-close">${kind==='shower'?'Not yet':'Dismiss'}</button></div>`;
+    <button class="btn" data-act="${t.act}">${t.cta}</button>${kind==='wind'?`<button class="btn btn-glass" data-act="tk-sleep">Bedtime 🌙 Go to sleep now</button>`:''}${can?`<button class="btn btn-glass" data-act="tk-snooze" data-kind="${kind}">Snooze 5 min</button>`:''}<button class="link" data-act="tk-close">${kind==='shower'?'Not yet':'Dismiss'}</button></div>`;
   try{localStorage.removeItem('tukr.pending');navigator.vibrate&&navigator.vibrate(t.vib)}catch(e){}
 }
 function closeTakeover(){const el=$('#takeover');el.className='';el.innerHTML=''}
