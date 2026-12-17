@@ -950,7 +950,7 @@ function stillRelevant(kind){
   if(kind==='test') return true;
   if(kind==='morning') return !!pendingCheckin();
   const n=getNight(currentNightDate());
-  return !(n&&['sleeping','success','missed','rest'].includes(n.status));
+  return !(n&&['sleeping','success','rest'].includes(n.status));
 }
 function showTakeover(kind,msg){
   if(!S.onboardingDone||!TK[kind]) return;
@@ -1052,7 +1052,7 @@ let autoShown={};try{autoShown=JSON.parse(localStorage.getItem('tukr.auto')||'{}
 function autoTakeover(){
   if(!S.onboardingDone||S.settings.bigPopup===false||modalOpen()||$('#takeover').classList.contains('open')) return false;
   const now=new Date(),ds=currentNightDate(now),n=getNight(ds);
-  if(n&&['sleeping','success','missed','rest'].includes(n.status)) return false;
+  if(n&&['sleeping','success','rest'].includes(n.status)) return false;
   if(pendingCheckin(now)) return false;
   const bm=bedMoment(ds),ws=windStart(ds);
   const kind=now>=new Date(bm.getTime()+15*60000)?'late':now>=bm?'bed':now>=ws?'wind':null;
@@ -1066,7 +1066,7 @@ function notifTick(){
   const now=new Date(),ds=currentNightDate(now),n=getNight(ds);
   const jobs=[];
   if(S.settings.showerReminder!==false){const at=new Date(now),p=String(S.user.showerTime||'08:00').split(':').map(Number);at.setHours(p[0]||0,p[1]||0,0,0);jobs.push([ymd(now)+'s',at,'shower'])}
-  if(!(n&&['sleeping','success','missed','rest'].includes(n.status))){
+  if(!(n&&['sleeping','success','rest'].includes(n.status))){
     jobs.push([ds+'w',windStart(ds),'wind'],[ds+'b',bedMoment(ds),'bed'],[ds+'l',new Date(bedMoment(ds).getTime()+15*60000),'late']);
   }
   for(const [key,t,kind] of jobs){
