@@ -151,7 +151,7 @@ export function dueJobs(s, nowN, fired) {
 /* D1-backed queue. Keeps the existing Tuckr /sync contract. */
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
 const json=(o,status=200)=>new Response(JSON.stringify(o),{status,headers:{'Content-Type':'application/json',...cors}});
-const ALLOWED=/(^|\\.)fcm\\.googleapis\\.com$|(^|\\.)push\\.services\\.mozilla\\.com$|(^|\\.)web\\.push\\.apple\\.com$/i;
+const ALLOWED=/(^|\.)fcm\.googleapis\.com$|(^|\.)push\.services\.mozilla\.com$|(^|\.)web\.push\.apple\.com$/i;
 const goodId=id=>typeof id==='string'&&/^[A-Za-z0-9-]{8,64}$/.test(id);
 const goodSub=s=>{try{return !!(s?.keys?.p256dh&&s?.keys?.auth&&new URL(s.endpoint).protocol==='https:'&&ALLOWED.test(new URL(s.endpoint).hostname))}catch{return false}};
 const clean=s=>({tz:String(s.tz||'Europe/London'),bed:String(s.bed||'23:00').slice(0,5),wake:String(s.wake||'07:00').slice(0,5),lead:Math.min(120,Math.max(5,+s.lead||30)),shower:String(s.shower||'08:00').slice(0,5),showerOn:s.showerOn!==false,name:String(s.name||'').slice(0,24),streak:+s.streak||0,on:s.on!==false,nights:s.nights||{}});
