@@ -975,6 +975,8 @@ async function pushSync(){
   }catch(e){pushDiag='Could not reach server ('+(e&&e.message||e)+')';return false}
 }
 let syncT;const schedSync=()=>{clearTimeout(syncT);syncT=setTimeout(pushSync,1500)};
+// Reconcile the phone's current schedule with the durable server queue whenever Tuckr opens.
+if(S.settings.pushOn) setTimeout(()=>pushSync(),2500);
 async function pushEnable(){
   if(!pushSupported()) return false;
   try{
