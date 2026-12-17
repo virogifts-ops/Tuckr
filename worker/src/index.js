@@ -155,14 +155,39 @@ const ALLOWED=/(^|\.)fcm\.googleapis\.com$|(^|\.)push\.services\.mozilla\.com$|(
 const goodId=id=>typeof id==='string'&&/^[A-Za-z0-9-]{8,64}$/.test(id);
 const goodSub=s=>{try{return !!(s?.keys?.p256dh&&s?.keys?.auth&&new URL(s.endpoint).protocol==='https:'&&ALLOWED.test(new URL(s.endpoint).hostname))}catch{return false}};
 const clean=s=>({tz:String(s.tz||'Europe/London'),bed:String(s.bed||'23:00').slice(0,5),wake:String(s.wake||'07:00').slice(0,5),lead:Math.min(120,Math.max(5,+s.lead||30)),shower:String(s.shower||'08:00').slice(0,5),showerOn:s.showerOn!==false,name:String(s.name||'').slice(0,24),streak:+s.streak||0,on:s.on!==false,nights:s.nights||{}});
+function addDays(ds, days) { return dsOf(Date.parse(ds + 'T00:00:00Z') + days * DAY) }
+function zonedParts(tz, instant) {
+ const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone:tz, hourCycle:'h23', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' }).formatToParts(instant).map(x=>[x.type,x.value]));
+ return {year:+p.year,month:+p.month,day:+p.day,hour:+p.hour,minute:+p.minute,second:+p.second};
+}
+function wallTimeToUtc(ds, minutes, tz) {
+ const target = Date.parse(ds + 'T00:00:00Z') + minutes * MIN;
+ let guess = target;
+ for (let i=0;i<4;i++) {
+  const p = zonedParts(tz, new Date(guess));
+  const represented = Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);
+  const next = target - (represented - guess);
+  if (next === guess) break;
+  guess = next;
+ }
+ return guess;
+}
 function makeEvents(s,now=Date.now()){
- const n=localNow(s.tz,new Date(now)),out=[],name=s.name||'there';
- const add=(id,kind,localAt,title,body)=>{const due=Math.floor(now/MIN)*MIN+localAt-n;if(due>now-15*MIN&&due<now+3*DAY)out.push({id,kind,due,title,body})};
+ const tz=s.tz||'Europe/London', today=dsOf(localNow(tz,new Date(now))),out=[],name=s.name||'there';
+ const add=(id,kind,due,title,body)=>{if(due>now-15*MIN&&due<now+3*DAY)out.push({id,kind,due,title,body})};
  for(let i=-1;i<=2;i++){
-  const d=dsOf(n+i*DAY),bm=bedMs(d,s),status=s.nights[d],asleep=['sleeping','success','missed'].includes(status);
-  if(s.on&&!asleep){add(d+'w','wind',bm-s.lead*MIN,'Wind-down time 🌙',name+', let’s start easing off the screens.');add(d+'b','bed',bm,'Lights out 🌙','Phone down, '+name+'. Tiggy will see you in the morning.');add(d+'l','late',bm+15*MIN,'Still up? 🐨','Bedtime has been and gone, '+name+'. Time to put the phone down.')}
-  if(s.on&&status==='sleeping')add(d+'m','morning',wakeMs(d,s),'Good morning ☀️','Morning, '+name+'. Come and check in with Tiggy.');
-  if(s.on&&s.showerOn)add(d+'s','shower',Date.parse(d+'T00:00:00Z')+hm(s.shower)*MIN,'Shower time 🚿','Fresh start, '+name+'. Tiggy says it’s shower time.');
+  const d=addDays(today,i),b=hm(s.bed),w=hm(s.wake),bedDate=b<=w?addDays(d,1):d;
+  const bed=wallTimeToUtc(bedDate,b,tz),status=(s.nights||{})[d],asleep=['sleeping','success'].includes(status);
+  if(s.on&&!asleep){
+   add(d+'w','wind',bed-s.lead*MIN,'Wind-down time 🌙',name+', let’s start easing off the screens.');
+   add(d+'b','bed',bed,'Lights out 🌙','Phone down, '+name+'. Tiggy will see you in the morning.');
+   add(d+'l','late',bed+15*MIN,'Still up? 🐨','Bedtime has been and gone, '+name+'. Time to put the phone down.');
+  }
+  if(s.on&&status==='sleeping'){
+   const wakeDate=hm(s.wake)<=b?bedDate:addDays(bedDate,1);
+   add(d+'m','morning',wallTimeToUtc(wakeDate,hm(s.wake),tz),'Good morning ☀️','Morning, '+name+'. Come and check in with Tiggy.');
+  }
+  if(s.on&&s.showerOn)add(d+'s','shower',wallTimeToUtc(d,hm(s.shower),tz),'Shower time 🚿','Fresh start, '+name+'. Tiggy says it’s shower time.');
  }
  return out;
 }
