@@ -145,7 +145,7 @@ export function dueJobs(s, nowN, fired) {
   }
   if (s.on !== false) for (const d of [dsOf(nowN - DAY), dsOf(nowN)]) if ((s.nights || {})[d] === 'sleeping') jobs.push([d + 'm', wakeMs(d, s), 'morning']);
   if (s.on !== false && s.showerOn !== false) jobs.push([dsOf(nowN) + 's', Date.parse(dsOf(nowN) + 'T00:00:00Z') + hm(s.shower || '08:00') * MIN, 'shower']);
-  return jobs.filter(([k, t]) => nowN - t >= 0 && nowN - t < 5 * MIN && !fired[k]).map(([k, , kind]) => [k, kind]);
+  return jobs.filter(([k, t]) => nowN - t >= 0 && nowN - t < 15 * MIN && !fired[k]).map(([k, , kind]) => [k, kind]);
 }
 
 /* ---------- HTTP API + cron ---------- */
@@ -187,16 +187,27 @@ async function tick(env, name) {
   const u = await env.TUCKR.get(name, 'json'); if (!u || !u.sched) return;
   const nowN = localNow(u.sched.tz), jobs = dueJobs(u.sched, nowN, u.fired || {});
   if (!jobs.length) return;
-  const d = new Date(nowN), hhmm = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+  const d = new Date(nowN), hhmm = `${String(d.getUTCHours()).padStart(2, '0')}${String(d.getUTCMinutes()).padStart(2, '0')}`;
   u.fired = u.fired || {};
-  let gone = false;
+  let gone = false, changed = false;
   for (const [k, kind] of jobs) {
-    u.fired[k] = 1;
-    const code = await sendPush(env, u.sub, pickMsg(kind, u.sched, u, hhmm)).catch(() => 0);
-    if (code === 404 || code === 410) gone = true;
+    let code = 0;
+    try { code = await sendPush(env, u.sub, pickMsg(kind, u.sched, u, hhmm)); }
+    catch (e) { console.error('Tuckr push failed', kind, String(e && e.message || e)); }
+    if (code >= 200 && code < 300) {
+      u.fired[k] = 1;
+      changed = true;
+      console.log('Tuckr push accepted', kind, code);
+    } else if (code === 404 || code === 410) {
+      gone = true;
+      console.error('Tuckr push subscription expired', kind, code);
+    } else {
+      console.error('Tuckr push not accepted; will retry', kind, code, sendPush.lastBody || '');
+    }
   }
   u.fired = Object.fromEntries(Object.keys(u.fired).sort().slice(-30).map(k => [k, 1]));
-  if (gone) await env.TUCKR.delete(name); else await env.TUCKR.put(name, JSON.stringify(u), { expirationTtl: 90 * 86400 });
+  if (gone) await env.TUCKR.delete(name);
+  else await env.TUCKR.put(name, JSON.stringify(u), { expirationTtl: 90 * 86400 });
 }
 export default {
   fetch: (req, env) => api(req, env).catch(e => json({ error: String(e && e.message || e) }, 500)),
