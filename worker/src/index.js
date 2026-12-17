@@ -148,71 +148,53 @@ export function dueJobs(s, nowN, fired) {
   return jobs.filter(([k, t]) => nowN - t >= 0 && nowN - t < 15 * MIN && !fired[k]).map(([k, , kind]) => [k, kind]);
 }
 
-/* ---------- HTTP API + cron ---------- */
-const ALLOWED = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|android\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
-const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
-const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...cors } });
-const goodId = id => typeof id === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(id);
-const goodSub = s => { try { return s && s.keys && s.keys.p256dh && s.keys.auth && ALLOWED.test(new URL(s.endpoint).hostname) && new URL(s.endpoint).protocol === 'https:' } catch (e) { return false } };
-const clean = s => ({
-  tz: String(s.tz || 'Europe/London').slice(0, 64), bed: String(s.bed || '23:00').slice(0, 5), wake: String(s.wake || '07:00').slice(0, 5),
-  lead: Math.min(120, Math.max(5, +s.lead || 30)), shower: String(s.shower || '08:00').slice(0, 5), showerOn: s.showerOn !== false,
-  name: String(s.name || '').slice(0, 24), streak: Math.max(0, +s.streak || 0), on: s.on !== false,
-  nights: Object.fromEntries(Object.entries(s.nights || {}).slice(-6).map(([k, v]) => [String(k).slice(0, 10), String(v).slice(0, 10)]))
-});
-async function api(req, env) {
-  const url = new URL(req.url);
-  if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
-  if (req.method === 'GET' && url.pathname === '/vapid') return json({ key: (await getVapid(env)).pub });
-  if (req.method === 'GET') return new Response('tuckr-push ok', { headers: cors });
-  let b; try { b = await req.json() } catch (e) { return json({ error: 'bad json' }, 400) }
-  if (!goodId(b.id)) return json({ error: 'bad id' }, 400);
-  const key = 'u:' + b.id;
-  if (url.pathname === '/unsubscribe') { await env.TUCKR.delete(key); return json({ ok: true }) }
-  if (url.pathname === '/sync') {
-    if (!goodSub(b.sub)) return json({ error: 'bad subscription' }, 400);
-    const old = (await env.TUCKR.get(key, 'json')) || {};
-    await env.TUCKR.put(key, JSON.stringify({ sub: { endpoint: b.sub.endpoint, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth } },
-      sched: clean(b.sched || {}), fired: old.fired || {}, recent: old.recent || {} }), { expirationTtl: 90 * 86400 });
-    return json({ ok: true });
-  }
-  if (url.pathname === '/test') {
-    const u = await env.TUCKR.get(key, 'json'); if (!u) return json({ error: 'not subscribed' }, 404);
-    const code = await sendPush(env, u.sub, { kind: 'test', title: 'Tuckr is connected 🐨', body: 'Tiggy can reach you now, even when the app is closed.' });
-    return json({ ok: code < 300, status: code, detail: code < 300 ? '' : (sendPush.lastBody || ''), host: new URL(u.sub.endpoint).hostname });
-  }
-  return json({ error: 'not found' }, 404);
+/* D1-backed queue. Keeps the existing Tuckr /sync contract. */
+const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
+const json=(o,status=200)=>new Response(JSON.stringify(o),{status,headers:{'Content-Type':'application/json',...cors}});
+const goodId=id=>typeof id==='string'&&/^[A-Za-z0-9-]{8,64}$/.test(id);
+const goodSub=s=>{try{return !!(s?.keys?.p256dh&&s?.keys?.auth&&new URL(s.endpoint).protocol==='https:'&&ALLOWED.test(new URL(s.endpoint).hostname)}catch{return false}};
+const clean=s=>({tz:String(s.tz||'Europe/London'),bed:String(s.bed||'23:00').slice(0,5),wake:String(s.wake||'07:00').slice(0,5),lead:Math.min(120,Math.max(5,+s.lead||30)),shower:String(s.shower||'08:00').slice(0,5),showerOn:s.showerOn!==false,name:String(s.name||'').slice(0,24),streak:+s.streak||0,on:s.on!==false,nights:s.nights||{}});
+function makeEvents(s,now=Date.now()){
+ const n=localNow(s.tz,new Date(now)),out=[],name=s.name||'there';
+ const add=(id,kind,localAt,title,body)=>{const due=now+localAt-n;if(due>now-15*MIN&&due<now+3*DAY)out.push({id,kind,due,title,body})};
+ for(let i=-1;i<=2;i++){
+  const d=dsOf(n+i*DAY),bm=bedMs(d,s),status=s.nights[d],asleep=['sleeping','success','missed'].includes(status);
+  if(s.on&&!asleep){add(d+'w','wind',bm-s.lead*MIN,'Wind-down time 🌙',name+', let’s start easing off the screens.');add(d+'b','bed',bm,'Lights out 🌙','Phone down, '+name+'. Tiggy will see you in the morning.');add(d+'l','late',bm+15*MIN,'Still up? 🐨','Bedtime has been and gone, '+name+'. Time to put the phone down.')}
+  if(s.on&&status==='sleeping')add(d+'m','morning',wakeMs(d,s),'Good morning ☀️','Morning, '+name+'. Come and check in with Tiggy.');
+  if(s.on&&s.showerOn)add(d+'s','shower',Date.parse(d+'T00:00:00Z')+hm(s.shower)*MIN,'Shower time 🚿','Fresh start, '+name+'. Tiggy says it’s shower time.');
+ }
+ return out;
 }
-async function tick(env, name) {
-  const u = await env.TUCKR.get(name, 'json'); if (!u || !u.sched) return;
-  const nowN = localNow(u.sched.tz), jobs = dueJobs(u.sched, nowN, u.fired || {});
-  if (!jobs.length) return;
-  const d = new Date(nowN), hhmm = `${String(d.getUTCHours()).padStart(2, '0')}${String(d.getUTCMinutes()).padStart(2, '0')}`;
-  u.fired = u.fired || {};
-  let gone = false, changed = false;
-  for (const [k, kind] of jobs) {
-    let code = 0;
-    try { code = await sendPush(env, u.sub, pickMsg(kind, u.sched, u, hhmm)); }
-    catch (e) { console.error('Tuckr push failed', kind, String(e && e.message || e)); }
-    if (code >= 200 && code < 300) {
-      u.fired[k] = 1;
-      changed = true;
-      console.log('Tuckr push accepted', kind, code);
-    } else if (code === 404 || code === 410) {
-      gone = true;
-      console.error('Tuckr push subscription expired', kind, code);
-    } else {
-      console.error('Tuckr push not accepted; will retry', kind, code, sendPush.lastBody || '');
-    }
-  }
-  u.fired = Object.fromEntries(Object.keys(u.fired).sort().slice(-30).map(k => [k, 1]));
-  if (gone) await env.TUCKR.delete(name);
-  else await env.TUCKR.put(name, JSON.stringify(u), { expirationTtl: 90 * 86400 });
+async function api(req,env){
+ const url=new URL(req.url);if(req.method==='OPTIONS')return new Response(null,{headers:cors});
+ if(req.method==='GET'&&url.pathname==='/vapid')return json({key:(await getVapid(env)).pub});
+ if(req.method==='GET'&&url.pathname==='/health'){const d=await env.DB.prepare('SELECT COUNT(*) n FROM devices').first(),q=await env.DB.prepare("SELECT COUNT(*) n FROM events WHERE status IN ('pending','sending')").first();return json({ok:true,devices:d.n,queued:q.n})}
+ if(req.method==='GET')return new Response('tuckr-push ok',{headers:cors});
+ let b;try{b=await req.json()}catch{return json({error:'bad json'},400)}
+ if(!goodId(b.id))return json({error:'bad id'},400);
+ if(url.pathname==='/unsubscribe'){await env.DB.batch([env.DB.prepare('DELETE FROM events WHERE device_id=?').bind(b.id),env.DB.prepare('DELETE FROM devices WHERE id=?').bind(b.id)]);await env.TUCKR.delete('u:'+b.id);return json({ok:true})}
+ if(url.pathname==='/sync'){
+  if(!goodSub(b.sub))return json({error:'bad subscription'},400);
+  const s=clean(b.sched||{}),events=makeEvents(s),sub={endpoint:b.sub.endpoint,keys:{p256dh:b.sub.keys.p256dh,auth:b.sub.keys.auth}};
+  await env.DB.prepare('INSERT INTO devices(id,subscription_json,schedule_json,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET subscription_json=excluded.subscription_json,schedule_json=excluded.schedule_json,updated_at=excluded.updated_at').bind(b.id,JSON.stringify(sub),JSON.stringify(s),Date.now()).run();
+  const stmts=[];
+  if(events.length){const marks=events.map(()=>'?').join(',');stmts.push(env.DB.prepare('DELETE FROM events WHERE device_id=? AND event_id NOT IN ('+marks+')').bind(b.id,...events.map(e=>e.id)))}
+  else stmts.push(env.DB.prepare('DELETE FROM events WHERE device_id=?').bind(b.id));
+  for(const e of events)stmts.push(env.DB.prepare("INSERT INTO events(device_id,event_id,title,body,kind,due_at,status,attempts,next_attempt_at) VALUES(?,?,?,?,?,?,'pending',0,?) ON CONFLICT(device_id,event_id) DO UPDATE SET title=excluded.title,body=excluded.body,kind=excluded.kind,status=CASE WHEN events.title!=excluded.title OR events.body!=excluded.body OR events.due_at!=excluded.due_at THEN 'pending' ELSE events.status END,attempts=CASE WHEN events.title!=excluded.title OR events.due_at!=excluded.due_at THEN 0 ELSE events.attempts END,next_attempt_at=CASE WHEN events.title!=excluded.title OR events.due_at!=excluded.due_at THEN excluded.next_attempt_at ELSE events.next_attempt_at END").bind(b.id,e.id,e.title,e.body,e.kind,Math.round(e.due),Date.now()));
+  await env.DB.batch(stmts);return json({ok:true,scheduled:events.length});
+ }
+ if(url.pathname==='/test'){const r=await env.DB.prepare('SELECT subscription_json FROM devices WHERE id=?').bind(b.id).first();if(!r)return json({error:'not subscribed'},404);const code=await sendPush(env,JSON.parse(r.subscription_json),{kind:'test',title:'Tuckr is connected 🐨',body:'Tiggy can reach you now, even when the app is closed.'});return json({ok:code>=200&&code<300,status:code,detail:code>=300?(sendPush.lastBody||''):''})}
+ return json({error:'not found'},404);
 }
-export default {
-  fetch: (req, env) => api(req, env).catch(e => json({ error: String(e && e.message || e) }, 500)),
-  async scheduled(_evt, env, ctx) {
-    let cursor;
-    do { const l = await env.TUCKR.list({ prefix: 'u:', cursor }); for (const k of l.keys) ctx.waitUntil(tick(env, k.name)); cursor = l.list_complete ? undefined : l.cursor } while (cursor);
-  }
-};
+async function tick(env,e){
+ const now=Date.now(),claim=await env.DB.prepare("UPDATE events SET status='sending',next_attempt_at=? WHERE device_id=? AND event_id=? AND status IN ('pending','sending') AND next_attempt_at<=?").bind(now+120000,e.device_id,e.event_id,now).run();
+ if(!claim.meta?.changes)return;
+ try{
+  const r=await env.DB.prepare('SELECT subscription_json FROM devices WHERE id=?').bind(e.device_id).first();if(!r)return;
+  const code=await sendPush(env,JSON.parse(r.subscription_json),{kind:e.kind,title:e.title,body:e.body});
+  if(code>=200&&code<300)await env.DB.prepare("UPDATE events SET status='sent' WHERE device_id=? AND event_id=?").bind(e.device_id,e.event_id).run();
+  else if(code===404||code===410)await env.DB.batch([env.DB.prepare('DELETE FROM events WHERE device_id=?').bind(e.device_id),env.DB.prepare('DELETE FROM devices WHERE id=?').bind(e.device_id)]);
+  else throw new Error('Push service returned HTTP '+code);
+ }catch(err){const a=(e.attempts||0)+1,failed=a>=5;await env.DB.prepare("UPDATE events SET status=?,attempts=?,next_attempt_at=? WHERE device_id=? AND event_id=?").bind(failed?'failed':'pending',a,now+(failed?86400000:60000*2**a),e.device_id,e.event_id).run();console.error('Tuckr push retry',e.kind,a,String(err?.message||err))}
+}
+export default{fetch:(req,env)=>api(req,env).catch(e=>json({error:String(e?.message||e)},500)),async scheduled(_evt,env){const now=Date.now(),r=await env.DB.prepare("SELECT device_id,event_id,title,body,kind,attempts FROM events WHERE status IN ('pending','sending') AND due_at<=? AND next_attempt_at<=? AND attempts<5 ORDER BY due_at LIMIT 100").bind(now,now).all();for(const e of r.results||[])await tick(env,e)}};
