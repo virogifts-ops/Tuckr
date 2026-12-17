@@ -263,12 +263,13 @@ details p b{color:var(--ink)}
 h3.sec{font-size:18px;margin-bottom:4px}
 
 /* ---------- Home hero scene ---------- */
-.scene{position:relative;height:250px;margin:-6px -18px 8px;overflow:visible}
+.scene{position:relative;height:222px;margin:-6px -18px 8px;overflow:visible}
 .scene .cl{position:absolute;border-radius:50%;pointer-events:none}
 .scene .cl.back{left:-18%;right:-18%;bottom:-40px;height:190px;background:radial-gradient(70% 90% at 50% 100%,rgba(214,198,255,.8),rgba(160,136,240,.5) 55%,transparent 76%)}
 .scene .cl.b1{left:-8%;bottom:-6px;width:58%;height:92px;background:radial-gradient(60% 90% at 50% 100%,rgba(222,208,255,.85),rgba(170,148,245,.5) 60%,transparent 78%)}
 .scene .cl.b2{right:-10%;bottom:-8px;width:62%;height:104px;background:radial-gradient(60% 90% at 50% 100%,rgba(214,198,255,.8),rgba(160,136,240,.5) 60%,transparent 78%)}
 .scene .cl.front{left:-12%;right:-12%;bottom:-18px;height:78px;z-index:3;background:radial-gradient(60% 100% at 50% 100%,rgba(222,208,255,.98),rgba(176,152,248,.85) 55%,rgba(140,116,232,0) 80%);filter:blur(1px)}
+.scene .tg-daily{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:2;max-width:86%;display:block;filter:drop-shadow(0 8px 14px rgba(20,10,60,.45));pointer-events:none;-webkit-user-drag:none}
 .scene .tg{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);z-index:2}
 .scene .spark{position:absolute;z-index:1;color:#ffe9b0;text-shadow:0 0 10px rgba(255,233,176,.9);animation:twinkle 3s ease-in-out infinite}
 body[data-view=home] .nav-hills{display:block}
@@ -486,6 +487,11 @@ function tiggyVector(state='happy',size=150){
 }
 
 const ART={happy:'./art/tiggy-wave.png?v=3',cheering:'./art/tiggy-wave.png?v=3',worried:'./art/tiggy-wave.png?v=3',sleepy:'./art/tiggy-sleeping.png?v=3'};
+const SPR=[[297,301],[286,297],[298,299],[288,301],[311,287],[291,279],[322,276],[280,301],[293,291],[284,292],[295,294],[307,354],[305,315],[311,294],[291,281],[306,267],[303,312],[305,309],[298,311],[296,312],[330,270],[264,312],[340,309],[342,271],[325,300],[277,320],[321,308],[295,301],[305,310],[288,267],[349,198],[309,301],[282,270],[291,280],[348,239],[300,240],[340,230],[358,213],[308,227],[297,227],[296,228],[271,209],[310,196],[258,232],[324,277],[304,315],[394,212],[294,264],[366,218],[315,269],[307,261],[283,246],[318,256],[330,219],[244,233],[243,218],[238,226]];
+function dailyTiggy(){
+  const d=new Date(),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5),n=SPR.length,i=((day*17)%n+n)%n,[w,h]=SPR[i],k=Math.min(0.54,172/h);
+  return `<img class="tg-daily" src="art/sprites/s${String(i+1).padStart(2,'0')}.webp" width="${Math.round(w*k)}" height="${Math.round(h*k)}" alt="Tiggy the koala" decoding="async" onerror="this.onerror=null;this.outerHTML=tiggy('happy',125)">`;
+}
 function tiggy(state='happy',size=150){
   const sleep=state==='sleepy',w=sleep?Math.round(size*1.5):Math.round(size*1.05),h=sleep?w:Math.round(size*1.6);
   const fx=state==='cheering'?'<span class="tg-fx f1">✨</span><span class="tg-fx f2">⭐</span>':state==='worried'?'<span class="tg-fx drop">💧</span>':'';
@@ -624,7 +630,7 @@ function vHome(){
   return `<div class="top hdr"><span></span>${brand()}<button class="iconbtn round" data-act="nav" data-to="settings" aria-label="Settings">${icon.gear}</button></div>
   <div class="scene"><span class="spark" style="left:10%;top:18%;font-size:16px">✦</span><span class="spark" style="left:24%;top:48%;font-size:11px;animation-delay:.8s">✦</span><span class="spark" style="right:14%;top:56%;font-size:14px;animation-delay:1.6s">✦</span>
     <div class="cl back"></div><div class="cl b1"></div><div class="cl b2"></div>
-    ${tiggy(kipState,kipState==='sleepy'?110:125)}<div class="cl front"></div></div>
+    ${kipState==='sleepy'?tiggy(kipState,110):dailyTiggy()}<div class="cl front"></div></div>
   <div class="say">${say}${sub?`<small>${sub}</small>`:''}</div>
   ${cta}
   <div class="glass card">
