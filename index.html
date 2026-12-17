@@ -28,8 +28,8 @@
 *{box-sizing:border-box}
 input,textarea,select{-webkit-user-select:text;user-select:text}
 input,select,button{min-width:0}
-html{background:#0b1025;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
-html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;color:var(--ink);
+html{background:#0b1025;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
+html,body{margin:0;min-height:100%;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;color:var(--ink);
   font-family:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;font-weight:600;
   -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 body::before{content:"";position:fixed;inset:0;z-index:-3;
@@ -48,7 +48,7 @@ body[data-view=wind]::before{background:
 body[data-view=lights]::before{background:#02040a;animation:none}
 h1,h2,h3{margin:0;font-weight:900;line-height:1.15}
 p{margin:0}
-#app{position:fixed;inset:0;max-width:440px;margin:0 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:none;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:calc(18px + env(safe-area-inset-top)) 18px calc(120px + env(safe-area-inset-bottom))}
+#app{max-width:440px;margin:0 auto;min-height:100dvh;overflow-x:hidden;touch-action:pan-y;padding:calc(18px + env(safe-area-inset-top)) 18px calc(120px + env(safe-area-inset-bottom))}
 .view.enter{animation:rise .35s ease-out}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 
@@ -789,7 +789,7 @@ function render(){
   }
   if(ui.view==='checkin'&&ui.result&&ui.result.ok) confetti();
 }
-function go(v){if(v==='lights'||v==='wind')ui.nightDs=currentNightDate();ui.view=v;ui.animate=true;window.scrollTo(0,0);const ap=document.getElementById('app');if(ap)ap.scrollTop=0;render()}
+function go(v){if(v==='lights'||v==='wind')ui.nightDs=currentNightDate();ui.view=v;ui.animate=true;window.scrollTo(0,0);render()}
 function makeStars(){
   const box=$('#stars');if(!box)return;
   let h='';for(let i=0;i<46;i++){const s=1+Math.random()*2.5;
