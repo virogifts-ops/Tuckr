@@ -103,6 +103,9 @@ body[data-view=lights] #sky,body[data-view=wind] #sky .moon{display:none}
   background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.05));
   box-shadow:inset 0 1.5px 0 rgba(255,255,255,.35),0 4px 0 rgba(0,0,0,.3);display:grid;place-items:center}
 .iconbtn svg{width:24px;height:24px}
+@keyframes bedglow{0%,100%{box-shadow:0 8px 26px rgba(120,96,240,.45),inset 0 1px 0 rgba(255,255,255,.35)}50%{box-shadow:0 8px 34px rgba(150,126,255,.75),inset 0 1px 0 rgba(255,255,255,.35)}}
+.bedfab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:40;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:0 26px;min-height:48px;font:inherit;font-weight:900;font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:#fff;cursor:pointer;background:linear-gradient(180deg,rgba(130,108,255,.95),rgba(84,64,200,.95));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:bedglow 3.2s ease-in-out infinite;white-space:nowrap}
+.bedfab:active{transform:translateX(-50%) scale(.97)}
 nav.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));
   width:min(92vw,400px);display:flex;padding:6px;border-radius:999px;z-index:5;
   background:var(--glass-bg);backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);
@@ -604,11 +607,11 @@ function vHome(){
   const m=model(),st=S.streak,now=new Date();
   let kipState='happy',say='',sub='',cta='';
   switch(m.p){
-    case 'before': kipState='happy';say=`Wind-down starts in ${fmtDur(m.ws-now)}.`;cta=`<button class="btn" data-act="start-wind">Start wind-down</button><button class="btn btn-glass" style="margin:10px 0 0" data-act="sleep-now">Bedtime 🌙 Go to sleep now</button>`;break;
-    case 'wind':   kipState='happy';say='Wind-down time! Tap to start.';cta=`<button class="btn" data-act="start-wind">Start wind-down</button><button class="btn btn-glass" style="margin:10px 0 0" data-act="sleep-now">Bedtime 🌙 Go to sleep now</button>`;break;
-    case 'late':   kipState='worried';say='Did you make it to bed? Tap to check in.';cta=`<button class="btn btn-indigo" data-act="sleep-now">Bedtime 🌙 Go to sleep now</button>`;break;
+    case 'before': kipState='happy';say=`Wind-down starts in ${fmtDur(m.ws-now)}.`;cta=`<button class="btn" data-act="start-wind">Start wind-down</button>`;break;
+    case 'wind':   kipState='happy';say='Wind-down time! Tap to start.';cta=`<button class="btn" data-act="start-wind">Start wind-down</button>`;break;
+    case 'late':   kipState='worried';say='Did you make it to bed? Tap to check in.';cta='';break;
     case 'sleeping': kipState='sleepy';say='Shh… sleep tight.';sub='Check in when you wake up.';break;
-    case 'missed': kipState='worried';say="Missed one. No drama — tonight's a fresh start.";cta=`<button class="btn btn-indigo" data-act="start-wind">Restart wind-down</button><button class="btn btn-glass" style="margin:10px 0 0" data-act="sleep-now">Bedtime 🌙 Go to sleep now</button>`;break;
+    case 'missed': kipState='worried';say="Missed one. No drama — tonight's a fresh start.";cta=`<button class="btn btn-indigo" data-act="start-wind">Restart wind-down</button>`;break;
     case 'checkin': kipState='happy';say='Good morning! Ready to check in?';cta=`<button class="btn" data-act="to-checkin">Morning check-in</button>`;break;
     case 'done': {
       const ok=m.done.status==='success',rest=m.done.status==='rest';
@@ -632,7 +635,8 @@ function vHome(){
     dots+=`<div class="dotcol"><div class="dot ${c}"></div>${DAYS[(d.getDay()+6)%7]}</div>`;
   }
   const lv=levelOf(S.xp),a=lvlStart(lv),b=lvlStart(lv+1),pct=Math.min(100,Math.round((S.xp-a)/(b-a)*100));
-  return `<div class="top hdr"><span></span>${brand()}<span></span></div>
+  const bedfab=(m.p==='sleeping'||m.p==='checkin')?'':'<button class="bedfab" data-act="sleep-now">🌙 Bedtime</button>';
+  return `${bedfab}<div class="top hdr"><span></span>${brand()}<span></span></div>
   <div class="scene"><span class="spark" style="left:10%;top:18%;font-size:16px">✦</span><span class="spark" style="left:24%;top:48%;font-size:11px;animation-delay:.8s">✦</span><span class="spark" style="right:14%;top:56%;font-size:14px;animation-delay:1.6s">✦</span>
     <div class="cl back"></div><div class="cl b1"></div><div class="cl b2"></div>
     ${kipState==='sleepy'?tiggy(kipState,110):dailyTiggy()}<div class="cl front"></div></div>
@@ -777,6 +781,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 7</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
