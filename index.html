@@ -600,11 +600,11 @@ function vHome(){
   const m=model(),st=S.streak,now=new Date();
   let kipState='happy',say='',sub='',cta='';
   switch(m.p){
-    case 'before': kipState='happy';say=`Wind-down starts in ${fmtDur(m.ws-now)}.`;cta=`<button class="btn" data-act="start-wind">Start wind-down</button>`;break;
-    case 'wind':   kipState='happy';say='Wind-down time! Tap to start.';cta=`<button class="btn" data-act="start-wind">Start wind-down</button>`;break;
+    case 'before': kipState='happy';say=`Wind-down starts in ${fmtDur(m.ws-now)}.`;cta=`<button class="btn" data-act="start-wind">Start wind-down</button><button class="btn btn-glass" style="margin:10px 0 0" data-act="sleep-now">Bedtime 🌙 Go to sleep now</button>`;break;
+    case 'wind':   kipState='happy';say='Wind-down time! Tap to start.';cta=`<button class="btn" data-act="start-wind">Start wind-down</button><button class="btn btn-glass" style="margin:10px 0 0" data-act="sleep-now">Bedtime 🌙 Go to sleep now</button>`;break;
     case 'late':   kipState='worried';say='Did you make it to bed? Tap to check in.';cta=`<button class="btn btn-indigo" data-act="sleep-now">I'm going to sleep</button>`;break;
     case 'sleeping': kipState='sleepy';say='Shh… sleep tight.';sub='Check in when you wake up.';break;
-    case 'missed': kipState='worried';say="Missed one. No drama — tonight's a fresh start.";cta=`<button class="btn btn-indigo" data-act="start-wind">Restart wind-down</button>`;break;
+    case 'missed': kipState='worried';say="Missed one. No drama — tonight's a fresh start.";cta=`<button class="btn btn-indigo" data-act="start-wind">Restart wind-down</button><button class="btn btn-glass" style="margin:10px 0 0" data-act="sleep-now">Bedtime 🌙 Go to sleep now</button>`;break;
     case 'checkin': kipState='happy';say='Good morning! Ready to check in?';cta=`<button class="btn" data-act="to-checkin">Morning check-in</button>`;break;
     case 'done': {
       const ok=m.done.status==='success';
