@@ -106,6 +106,21 @@ body[data-view=lights] #sky,body[data-view=wind] #sky .moon{display:none}
 @keyframes bedglow{0%,100%{box-shadow:0 0 10px 1px rgba(160,136,255,.55),0 0 26px 4px rgba(124,100,255,.35),inset 0 1px 0 rgba(255,255,255,.4)}50%{box-shadow:0 0 18px 4px rgba(190,170,255,.95),0 0 44px 12px rgba(140,116,255,.6),inset 0 1px 0 rgba(255,255,255,.5)}}
 .bedfab{position:fixed;left:max(16px,calc(50% - 195px + 16px));top:calc(14px + env(safe-area-inset-top));z-index:40;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:0 12px;min-height:42px;font:inherit;font-weight:900;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#fff;cursor:pointer;background:linear-gradient(180deg,rgba(142,120,255,.97),rgba(88,66,208,.97));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:bedglow 2.4s ease-in-out infinite;white-space:nowrap}
 .bedfab:active{transform:scale(.96)}
+/* Home: condensed to one screen */
+body[data-view=home] #app{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+body[data-view=home] .scene{margin:-2px -18px 4px}
+@media(max-height:720px){body[data-view=home] .lvlcard{display:none}}
+body[data-view=home] .scene .tg-daily{bottom:26px}
+body[data-view=home] .say{margin:2px 4px 10px;font-size:16px}
+body[data-view=home] .say small{font-size:13px}
+body[data-view=home] .card{padding:12px 14px;margin-bottom:10px}
+body[data-view=home] .streak .big{font-size:40px;line-height:1}
+body[data-view=home] .flame{font-size:34px}
+body[data-view=home] .dots{margin-top:10px}
+body[data-view=home] .dot{width:24px;height:24px}
+body[data-view=home] .dotcol{font-size:11px;gap:4px}
+body[data-view=home] .btn{min-height:50px}
+body[data-view=home] .btn.sm{min-height:42px;padding:0 14px;width:auto;margin:0;font-size:13px;white-space:nowrap}
 nav.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));
   width:min(92vw,400px);display:flex;padding:6px;border-radius:999px;z-index:5;
   background:var(--glass-bg);backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);
@@ -492,8 +507,9 @@ function tiggyVector(state='happy',size=150){
 
 const ART={happy:'./art/tiggy-wave.png?v=3',cheering:'./art/tiggy-wave.png?v=3',worried:'./art/tiggy-wave.png?v=3',sleepy:'./art/tiggy-sleeping.png?v=3'};
 const SPR=[[297,301],[286,297],[298,299],[288,301],[311,287],[291,279],[322,276],[280,301],[293,291],[284,292],[295,294],[307,354],[305,315],[311,294],[291,281],[306,267],[303,312],[305,309],[298,311],[296,312],[330,270],[264,312],[340,309],[342,271],[325,300],[277,320],[321,308],[295,301],[305,310],[288,267],[349,198],[309,301],[282,270],[291,280],[348,239],[300,240],[340,230],[358,213],[308,227],[297,227],[296,228],[271,209],[310,196],[258,232],[324,277],[304,315],[394,212],[294,264],[366,218],[315,269],[307,261],[283,246],[318,256],[330,219],[244,233],[243,218],[238,226]];
+const sceneH=()=>Math.max(140,Math.min(236,(window.innerHeight||800)-560));
 function dailyTiggy(){
-  const d=new Date(),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5),n=SPR.length,i=((day*17)%n+n)%n,[w,h]=SPR[i],k=Math.min(0.54,172/h);
+  const d=new Date(),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5),n=SPR.length,i=((day*17)%n+n)%n,[w,h]=SPR[i],k=Math.min(0.56,(sceneH()-30)/h);
   return `<img class="tg-daily" src="art/sprites/s${String(i+1).padStart(2,'0')}.webp" width="${Math.round(w*k)}" height="${Math.round(h*k)}" alt="Tiggy the koala" decoding="async" onerror="this.onerror=null;this.outerHTML=tiggy('happy',125)">`;
 }
 function tiggy(state='happy',size=150){
@@ -637,7 +653,7 @@ function vHome(){
   const lv=levelOf(S.xp),a=lvlStart(lv),b=lvlStart(lv+1),pct=Math.min(100,Math.round((S.xp-a)/(b-a)*100));
   const hr=now.getHours(),bedfab=(m.p==='sleeping'||m.p==='checkin'||hr<19)?'':'<button class="bedfab" data-act="sleep-now">🌙 Bedtime</button>';
   return `${bedfab}<div class="top hdr"><span></span>${brand()}<span></span></div>
-  <div class="scene"><span class="spark" style="left:10%;top:18%;font-size:16px">✦</span><span class="spark" style="left:24%;top:48%;font-size:11px;animation-delay:.8s">✦</span><span class="spark" style="right:14%;top:56%;font-size:14px;animation-delay:1.6s">✦</span>
+  <div class="scene" style="height:${sceneH()}px"><span class="spark" style="left:10%;top:18%;font-size:16px">✦</span><span class="spark" style="left:24%;top:48%;font-size:11px;animation-delay:.8s">✦</span><span class="spark" style="right:14%;top:56%;font-size:14px;animation-delay:1.6s">✦</span>
     <div class="cl back"></div><div class="cl b1"></div><div class="cl b2"></div>
     ${kipState==='sleepy'?tiggy(kipState,110):dailyTiggy()}<div class="cl front"></div></div>
   <div class="say">${say}${sub?`<small>${sub}</small>`:''}</div>
@@ -649,18 +665,17 @@ function vHome(){
     <div class="dots">${dots}</div>
   </div>
   ${showerCard(now)}
-  <div class="glass card"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
-    <b style="font-size:17px;font-weight:900">Level ${lv} · ${titleOf(lv)}</b><span class="sub">${S.xp} XP</span></div>
-    <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
-    <div class="sub" style="margin-top:8px">${b-S.xp} XP to level ${lv+1}</div></div>`;
+  <div class="glass card lvlcard"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
+    <b style="font-size:15px;font-weight:900">Level ${lv} · ${titleOf(lv)}</b><span class="sub">${S.xp} XP · ${b-S.xp} to go</span></div>
+    <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
 }
 
 function showerCard(now){
   const done=showerDone(),sk=showerStreak(),streakTxt=sk>1?` · 🚿 ${sk}-day streak`:'';
-  if(done) return `<div class="glass card"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b style="font-size:17px;font-weight:900">Showered ✓</b><div class="sub">+${SHOWER_XP} XP earned today${streakTxt}</div></div><div style="font-size:34px">🚿</div></div></div>`;
+  if(done) return `<div class="glass card"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b style="font-size:16px;font-weight:900">Showered ✓</b><div class="sub">+${SHOWER_XP} XP today${streakTxt}</div></div><div style="font-size:28px">🚿</div></div></div>`;
   const t=S.user.showerTime||'08:00',p=t.split(':').map(Number),at=new Date(now);at.setHours(p[0]||0,p[1]||0,0,0);
   const passed=now>=at;
-  return `<div class="glass card"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b style="font-size:17px;font-weight:900">Shower time</b><div class="sub">Daily · ${t}${streakTxt}</div></div><div style="text-align:right">${passed?`<b style="font-size:18px;font-weight:900">Time to shower</b>`:`<b style="font-size:24px;font-weight:900">${fmtDur(nextShower(now)-now)}</b>`}<div class="sub">${passed?'not done yet':'until your shower'}</div></div></div><button class="btn" style="margin:14px 0 0" data-act="shower-done">Done 🚿 +${SHOWER_XP} XP</button></div>`;
+  return `<div class="glass card"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b style="font-size:16px;font-weight:900">Shower time</b><div class="sub">${passed?'Time to shower':'In '+fmtDur(nextShower(now)-now)}${streakTxt}</div></div><button class="btn sm" data-act="shower-done">Done 🚿 +${SHOWER_XP} XP</button></div></div>`;
 }
 const CHECKS=[['🔕','Put phone on Do Not Disturb'],['💡','Dim the lights'],['🪥','Brush teeth / wash up'],['⏰',"Set tomorrow's alarm"],['📵','Put phone face down'],['📖','No screens — read a book']];
 function ringHTML(done){
@@ -781,7 +796,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 7</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 8</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
