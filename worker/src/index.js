@@ -197,4 +197,25 @@ async function tick(env,e){
   else throw new Error('Push service returned HTTP '+code);
  }catch(err){const a=(e.attempts||0)+1,failed=a>=5;await env.DB.prepare("UPDATE events SET status=?,attempts=?,next_attempt_at=? WHERE device_id=? AND event_id=?").bind(failed?'failed':'pending',a,now+(failed?86400000:60000*2**a),e.device_id,e.event_id).run();console.error('Tuckr push retry',e.kind,a,String(err?.message||err))}
 }
-export default{fetch:(req,env)=>api(req,env).catch(e=>json({error:String(e?.message||e)},500)),async scheduled(_evt,env){const now=Date.now(),r=await env.DB.prepare("SELECT device_id,event_id,title,body,kind,attempts FROM events WHERE status IN ('pending','sending') AND due_at<=? AND next_attempt_at<=? AND attempts<5 ORDER BY due_at LIMIT 100").bind(now,now).all();for(const e of r.results||[])await tick(env,e)}};
+export default{
+ fetch:(req,env)=>api(req,env).catch(e=>json({error:String(e?.message||e)},500)),
+ async scheduled(_evt,env){
+  const now=Date.now();
+  // Rebuild the next reminders from every saved schedule on every cron tick.
+  // This repairs missed /sync calls and keeps the durable queue self-healing.
+  const devices=await env.DB.prepare('SELECT id,schedule_json FROM devices').all();
+  for(const d of devices.results||[]){
+   try{
+    const s=JSON.parse(d.schedule_json||'{}'),events=makeEvents(s,now),stmts=[];
+    if(events.length){
+     const marks=events.map(()=>'?').join(',');
+     stmts.push(env.DB.prepare('DELETE FROM events WHERE device_id=? AND event_id NOT IN ('+marks+')').bind(d.id,...events.map(e=>e.id)));
+    }else stmts.push(env.DB.prepare('DELETE FROM events WHERE device_id=? AND status NOT IN (\\'sent\\',\\'failed\\')').bind(d.id));
+    for(const e of events)stmts.push(env.DB.prepare("INSERT INTO events(device_id,event_id,title,body,kind,due_at,status,attempts,next_attempt_at) VALUES(?,?,?,?,?,?,'pending',0,?) ON CONFLICT(device_id,event_id) DO UPDATE SET title=excluded.title,body=excluded.body,kind=excluded.kind,status=CASE WHEN events.title!=excluded.title OR events.body!=excluded.body OR events.due_at!=excluded.due_at THEN 'pending' ELSE events.status END,attempts=CASE WHEN events.title!=excluded.title OR events.body!=excluded.body OR events.due_at!=excluded.due_at THEN 0 ELSE events.attempts END,next_attempt_at=CASE WHEN events.title!=excluded.title OR events.body!=excluded.body OR events.due_at!=excluded.due_at THEN excluded.next_attempt_at ELSE events.next_attempt_at END").bind(d.id,e.id,e.title,e.body,e.kind,Math.round(e.due),now));
+    await env.DB.batch(stmts);
+   }catch(err){console.error('Tuckr schedule rebuild failed',d.id,String(err?.message||err))}
+  }
+  const due=await env.DB.prepare("SELECT device_id,event_id,title,body,kind,attempts FROM events WHERE status IN ('pending','sending') AND due_at<=? AND next_attempt_at<=? AND attempts<5 ORDER BY due_at LIMIT 100").bind(now,now).all();
+  for(const e of due.results||[])await tick(env,e);
+ }
+};
