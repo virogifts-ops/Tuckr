@@ -45,6 +45,9 @@ body[data-view=wind]::before{background:
     radial-gradient(50% 40% at 70% 10%,rgba(173,125,120,.12),transparent 70%),
     radial-gradient(50% 45% at 20% 70%,rgba(93,83,143,.2),transparent 70%),
     linear-gradient(#171a35,#101b30)}
+body[data-view=lights] #app{display:flex;flex-direction:column;overflow:hidden;touch-action:none;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+body[data-view=lights] #app>.view{flex:1;display:flex;flex-direction:column;min-height:0}
+.backbtn{position:absolute;top:0;left:0;z-index:5;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff;font:inherit;font-weight:800;font-size:14px;border-radius:999px;min-height:40px;padding:0 16px;cursor:pointer}
 body[data-view=lights]::before{background:#02040a;animation:none}
 h1,h2,h3{margin:0;font-weight:900;line-height:1.15}
 p{margin:0}
@@ -252,7 +255,7 @@ details p b{color:var(--ink)}
 #breath-txt{color:var(--dim);font-weight:800}
 
 /* ---------- Lights out ---------- */
-.lights{min-height:calc(100dvh - 140px);display:flex;flex-direction:column;justify-content:center;text-align:center;position:relative}
+.lights{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;text-align:center;position:relative}
 .stars{position:fixed;inset:0;z-index:-1;pointer-events:none}
 .stars span{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:twinkle 3s ease-in-out infinite}
 @keyframes twinkle{50%{opacity:.2;transform:scale(.6)}}
@@ -704,9 +707,10 @@ function updateWindCount(){
 function vLights(){
   const n=getNight(currentNightDate()),name=S.user.name.trim();
   const who=name?esc(name):'legend';
-  if(ui.lightsFinal) return `<div class="lights"><div class="stars" id="stars"></div><div class="kipwrap">${tiggy('sleepy',150)}</div>
+  const recent=n&&n.lightsOutAt&&Date.now()-new Date(n.lightsOutAt)<5*60000;
+  if(ui.lightsFinal) return `<div class="lights">${recent&&n.status==='sleeping'?'<button class="backbtn" data-act="undo-sleep">‹ Oops, not yet</button>':''}<div class="stars" id="stars"></div><div class="kipwrap">${tiggy('sleepy',150)}</div>
     <h1>Now put the phone down.</h1><p>${n&&n.status==='missed'?'Rest up. Tomorrow is a fresh start.':'Sweet dreams. Tiggy will see you in the morning.'}</p></div>`;
-  return `<div class="lights"><div class="stars" id="stars"></div><div class="kipwrap">${tiggy('sleepy',160)}</div>
+  return `<div class="lights"><button class="backbtn" data-act="lights-back">‹ Back</button><div class="stars" id="stars"></div><div class="kipwrap">${tiggy('sleepy',160)}</div>
     <h1>Lights out, ${who}. 🌙</h1><p>Sweet dreams. Tiggy will see you in the morning.</p>
     <button class="btn btn-indigo" data-act="goodnight">Goodnight</button></div>`;
 }
@@ -797,7 +801,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 9</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 10</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
@@ -1146,6 +1150,8 @@ const A={
     if(n.checks.length===CHECKS.length&&!n.windBonus){n.windBonus=true;S.xp+=5;n.xpEarned=(n.xpEarned||0)+5;save('xp','nights');toast('Full checklist! +5 XP')}
     ui.lightsFinal=false;go('lights');
   },
+  'lights-back':()=>{ui.lightsFinal=false;go('home')},
+  'undo-sleep':()=>{const n=getNight(currentNightDate());if(n&&n.status==='sleeping'){n.status='pending';delete n.lightsOutAt;save('nights')}ui.lightsFinal=false;go('home')},
   'sleep-now':()=>{ensureNight(currentNightDate());ui.lightsFinal=false;go('lights')},
   goodnight:()=>{
     const n=ensureNight(currentNightDate());
