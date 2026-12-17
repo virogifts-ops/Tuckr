@@ -944,11 +944,25 @@ function schedPayload(){
     shower:S.user.showerTime||'08:00',showerOn:S.settings.showerReminder!==false,name:S.user.name.trim(),streak:S.streak.current,on:S.settings.notifications!==false,nights};
 }
 let pushDiag='';
+async function currentPushSubscription(reg,key){
+  const expected=u8(key);
+  let sub=await reg.pushManager.getSubscription();
+  if(sub){
+    const actual=sub.options&&sub.options.applicationServerKey;
+    const bytes=actual?new Uint8Array(actual):null;
+    const matches=!!bytes&&bytes.length===expected.length&&bytes.every((v,i)=>v===expected[i]);
+    if(!matches){await sub.unsubscribe();sub=null}
+  }
+  if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:expected});
+  return sub;
+}
 async function pushSync(){
   if(!pushSupported()||!S.settings.pushOn) return false;
   try{
-    const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
-    if(!sub){S.settings.pushOn=false;save('settings');return false}
+    const reg=await navigator.serviceWorker.ready;
+    const vr=await fetch(PUSH_API+'/vapid');if(!vr.ok) throw new Error('server '+vr.status);
+    const {key}=await vr.json();
+    const sub=await currentPushSubscription(reg,key);
     const r=await fetch(PUSH_API+'/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:pid(),sub:sub.toJSON(),sched:schedPayload()})});
     if(!r.ok) pushDiag='Server said '+r.status+' when saving';else pushDiag='';
     return r.ok;
@@ -961,8 +975,7 @@ async function pushEnable(){
     const reg=await navigator.serviceWorker.ready;
     const vr=await fetch(PUSH_API+'/vapid');if(!vr.ok) throw new Error('server '+vr.status);
     const {key}=await vr.json();
-    let sub=await reg.pushManager.getSubscription();
-    if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)});
+    await currentPushSubscription(reg,key);
     S.settings.pushOn=true;save('settings');
     return await pushSync();
   }catch(e){pushDiag='Could not turn on: '+(e&&e.message||e);return false}
