@@ -180,7 +180,7 @@ nav.bar button.on{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,
 .tg-img.happy{animation:tg-bob 3.8s ease-in-out infinite}
 .tg-img.cheering{animation:tg-jump 1s cubic-bezier(.3,.7,.2,1) infinite}
 .tg-img.worried{animation:tg-fret 2.2s ease-in-out infinite;filter:saturate(.85) drop-shadow(0 14px 14px rgba(15,8,50,.45))}
-.tg-img.sleepy{border-radius:22.5%;animation:tg-snooze 5s ease-in-out infinite;filter:none;box-shadow:0 20px 44px -14px rgba(10,5,40,.7),0 0 44px rgba(160,130,255,.35)}
+.tg-img.sleepy{animation:tg-snooze 5s ease-in-out infinite;filter:drop-shadow(0 0 22px rgba(160,130,255,.4)) drop-shadow(0 14px 14px rgba(10,5,40,.55))}
 @keyframes tg-bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(-1.2deg)}}
 @keyframes tg-jump{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-16px) rotate(3deg)}}
 @keyframes tg-fret{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}
@@ -509,7 +509,9 @@ function tiggyVector(state='happy',size=150){
   </svg>`;
 }
 
-const ART={happy:'./art/tiggy-wave.png?v=3',cheering:'./art/tiggy-wave.png?v=3',worried:'./art/tiggy-wave.png?v=3',sleepy:'./art/tiggy-sleeping.png?v=3'};
+const SLEEPERS=['16','41','24','54'];
+const sleeper=()=>{const d=new Date();return SLEEPERS[Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)%SLEEPERS.length]};
+const ART={happy:'./art/tiggy-wave.png?v=3',cheering:'./art/tiggy-wave.png?v=3',worried:'./art/tiggy-wave.png?v=3',get sleepy(){return './art/sprites/s'+sleeper()+'.webp'}};
 const SPR=[[297,301],[286,297],[298,299],[288,301],[311,287],[291,279],[322,276],[280,301],[293,291],[284,292],[295,294],[307,354],[305,315],[311,294],[291,281],[306,267],[303,312],[305,309],[298,311],[296,312],[330,270],[264,312],[340,309],[342,271],[325,300],[277,320],[321,308],[295,301],[305,310],[288,267],[349,198],[309,301],[282,270],[291,280],[348,239],[300,240],[340,230],[358,213],[308,227],[297,227],[296,228],[271,209],[310,196],[258,232],[324,277],[304,315],[394,212],[294,264],[366,218],[315,269],[307,261],[283,246],[318,256],[330,219],[244,233],[243,218],[238,226]];
 const sceneH=()=>Math.max(140,Math.min(236,(window.innerHeight||800)-560));
 function dailyTiggy(){
@@ -517,7 +519,7 @@ function dailyTiggy(){
   return `<img class="tg-daily" src="art/sprites/s${String(i+1).padStart(2,'0')}.webp" width="${Math.round(w*k)}" height="${Math.round(h*k)}" alt="Tiggy the koala" decoding="async" onerror="this.onerror=null;this.outerHTML=tiggy('happy',125)">`;
 }
 function tiggy(state='happy',size=150){
-  const sleep=state==='sleepy',w=sleep?Math.round(size*1.5):Math.round(size*1.05),h=sleep?w:Math.round(size*1.6);
+  const sleep=state==='sleepy',w=sleep?Math.round(size*2):Math.round(size*1.05),h=sleep?Math.round(size*1.45):Math.round(size*1.6);
   const fx=state==='cheering'?'<span class="tg-fx f1">✨</span><span class="tg-fx f2">⭐</span>':state==='worried'?'<span class="tg-fx drop">💧</span>':'';
   return `<div class="tg" style="width:${w}px;height:${h}px"><div class="tg-vec">${tiggyVector(state,size)}</div><img class="tg-img ${state}" src="${ART[state]}" alt="Tiggy the koala" loading="eager" decoding="async" onerror="this.onerror=null;this.style.display='none';const fallback=this.previousElementSibling;if(fallback)fallback.style.display='block';">${fx}</div>`;
 }
@@ -801,7 +803,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 10</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 11</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
