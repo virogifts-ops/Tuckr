@@ -98,6 +98,7 @@ p{margin:0}
 .lab,label.f>.lab{display:flex;align-items:center;gap:10px;color:#cdbdff;font-weight:800;font-size:19px;margin:0 0 8px 2px}
 label.f>.lab{margin:0 0 8px 2px}
 .lab svg{width:28px;height:28px;flex:none}
+body:not([data-view=home]) #sky .moon{display:none}
 #sky{position:fixed;top:0;left:0;right:0;height:var(--appH,100%);z-index:-2;pointer-events:none;overflow:hidden}
 #sky i{position:absolute;border-radius:50%;background:#d9cba5;box-shadow:0 0 5px rgba(217,203,165,.48);animation:twinkle 3.5s ease-in-out infinite}
 #sky .moon{position:absolute;top:84px;right:18px;width:58px;height:58px;filter:drop-shadow(0 0 12px rgba(255,232,166,.6))}
@@ -899,7 +900,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 16</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 17</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
