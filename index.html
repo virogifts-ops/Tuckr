@@ -549,9 +549,9 @@ function tiggyVector(state='happy',size=150){
 const ART={happy:'./art/tiggy-wave.png?v=3',cheering:'./art/tiggy-wave.png?v=3',worried:'./art/tiggy-wave.png?v=3'};
 const SPR=[[297,301],[286,297],[298,299],[288,301],[311,287],[291,279],[322,276],[280,301],[293,291],[284,292],[295,294],[307,354],[305,315],[311,294],[291,281],[306,267],[303,312],[305,309],[298,311],[296,312],[330,270],[264,312],[340,309],[342,271],[325,300],[277,320],[321,308],[295,301],[305,310],[288,267],[349,198],[309,301],[282,270],[291,280],[348,239],[300,240],[340,230],[358,213],[308,227],[297,227],[296,228],[271,209],[310,196],[258,232],[324,277],[304,315],[394,212],[294,264],[366,218],[315,269],[307,261],[283,246],[318,256],[330,219],[244,233],[243,218],[238,226]];
 const CATP=[[157,248],[195,251],[194,243],[264,182],[197,238],[167,244],[199,249],[294,189],[161,246],[149,258],[315,190],[185,239],[220,220],[178,264],[271,189]],CATB=[[217,268],[237,249],[192,270],[211,260],[265,199],[253,257],[207,237],[290,175],[203,243],[235,281],[278,185],[274,232],[187,226],[309,165],[210,233],[305,193],[278,227],[193,239],[237,225],[209,229]];
-const KIWI=[[120,180],[179,180],[132,180],[160,180],[180,117],[136,180],[152,180],[169,180],[180,135],[180,110],[154,180],[152,180],[160,180],[158,180],[180,157],[159,180]];
+const KIWI=[[120,146]];
 const CHARS=[
-  {id:'tiggy',name:'Tiggy',kind:'kiwi',cost:0,dir:'kiwi',pre:'k',dims:KIWI,sleep:['04','10','14'],blurb:'Your sleepy kiwi'},
+  {id:'tiggy',name:'Tiggy',kind:'kiwi',cost:0,dir:'kiwi',pre:'k',dims:KIWI,sleep:['01'],blurb:'Your sleepy kiwi'},
   {id:'pippa',name:'Pippa',kind:'koala',cost:150,dir:'sprites',pre:'s',dims:SPR,sleep:['16','41','24','54'],blurb:'Your gentle sleepy koala'},
   {id:'biscuit',name:'Biscuit',kind:'kitten',cost:300,dir:'cats',pre:'b',dims:CATB,sleep:['08','16','17','14'],blurb:'A cuddly tabby who loves a pillow'}
 ];
@@ -559,7 +559,7 @@ const charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
 const dayNo=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
 const unlockedChars=()=>CHARS.filter(c=>S.inv.unlocked.includes(c.id));
 function todaysChar(){const u=unlockedChars(),sel=S.settings.char;if(sel&&sel!=='mix'){const c=u.find(x=>x.id===sel);if(c)return c}return sel==='mix'&&u.length?u[dayNo()%u.length]:CHARS[0]}
-const spriteSrc=(c,i)=>`art/${c.dir}/${c.pre}${String(i+1).padStart(2,'0')}.webp`;
+const spriteSrc=(c,i)=>c.id==='tiggy'?'art/kiwi/k01.webp':`art/${c.dir}/${c.pre}${String(i+1).padStart(2,'0')}.webp`;
 const sleeper=()=>{const c=todaysChar();return {c,i:c.sleep[dayNo()%c.sleep.length]}};
 function dailyTiggy(){
   const c=todaysChar(),n=c.dims.length,i=((dayNo()*17)%n+n)%n,[w,h]=c.dims[i],k=Math.min(0.56,(sceneH()-30)/h);
