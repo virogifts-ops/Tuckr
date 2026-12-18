@@ -130,7 +130,8 @@ body[data-view=home] .btn.sm{min-height:42px;padding:0 14px;width:auto;margin:0;
 .store-row,.char{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:10px}
 .store-row .si{font-size:28px;width:40px;text-align:center}
 .sd{flex:1;min-width:0}.sd b{font-size:16px;font-weight:900}
-.char img{width:64px;height:64px;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(10,5,40,.4))}
+.char img{width:64px;height:64px;object-fit:contain;transform:scale(1.2);transform-origin:center;filter:drop-shadow(0 6px 8px rgba(10,5,40,.4))}
+.char .char-empty{width:64px;height:64px;display:grid;place-items:center;font-size:40px;transform:scale(1.2);transform-origin:center}
 .char img.locked{filter:brightness(.35) saturate(.4) drop-shadow(0 6px 8px rgba(10,5,40,.4))}
 .btn.sm.off{opacity:.5}
 .inv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
@@ -305,7 +306,8 @@ h3.sec{font-size:18px;margin-bottom:4px}
 .scene .cl.b1{left:-8%;bottom:-6px;width:58%;height:92px;background:radial-gradient(60% 90% at 50% 100%,rgba(222,208,255,.85),rgba(170,148,245,.5) 60%,transparent 78%)}
 .scene .cl.b2{right:-10%;bottom:-8px;width:62%;height:104px;background:radial-gradient(60% 90% at 50% 100%,rgba(214,198,255,.8),rgba(160,136,240,.5) 60%,transparent 78%)}
 .scene .cl.front{left:-12%;right:-12%;bottom:-18px;height:78px;z-index:3;background:radial-gradient(60% 100% at 50% 100%,rgba(222,208,255,.98),rgba(176,152,248,.85) 55%,rgba(140,116,232,0) 80%);filter:blur(1px)}
-.scene .tg-daily{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:2;max-width:86%;display:block;filter:drop-shadow(0 8px 14px rgba(20,10,60,.45));pointer-events:none;-webkit-user-drag:none}
+.scene .tg-daily{position:absolute;left:50%;bottom:34px;transform:translateX(-50%) scale(1.2);transform-origin:50% 100%;z-index:2;max-width:86%;display:block;filter:drop-shadow(0 8px 14px rgba(20,10,60,.45));pointer-events:none;-webkit-user-drag:none}
+.scene .tg-empty{width:120px;height:146px;display:grid;place-items:center;font-size:76px;line-height:1;}
 .scene .tg{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);z-index:2}
 .scene .spark{position:absolute;z-index:1;color:#ffe9b0;text-shadow:0 0 10px rgba(255,233,176,.9);animation:twinkle 3s ease-in-out infinite}
 body[data-view=home] .nav-hills{display:block}
@@ -551,7 +553,7 @@ function tiggyVector(state='happy',size=150){
 const ART={happy:'./art/tiggy-wave.png?v=3',cheering:'./art/tiggy-wave.png?v=3',worried:'./art/tiggy-wave.png?v=3'};
 const SPR=[[297,301],[286,297],[298,299],[288,301],[311,287],[291,279],[322,276],[280,301],[293,291],[284,292],[295,294],[307,354],[305,315],[311,294],[291,281],[306,267],[303,312],[305,309],[298,311],[296,312],[330,270],[264,312],[340,309],[342,271],[325,300],[277,320],[321,308],[295,301],[305,310],[288,267],[349,198],[309,301],[282,270],[291,280],[348,239],[300,240],[340,230],[358,213],[308,227],[297,227],[296,228],[271,209],[310,196],[258,232],[324,277],[304,315],[394,212],[294,264],[366,218],[315,269],[307,261],[283,246],[318,256],[330,219],[244,233],[243,218],[238,226]];
 const CATP=[[157,248],[195,251],[194,243],[264,182],[197,238],[167,244],[199,249],[294,189],[161,246],[149,258],[315,190],[185,239],[220,220],[178,264],[271,189]],CATB=[[217,268],[237,249],[192,270],[211,260],[265,199],[253,257],[207,237],[290,175],[203,243],[235,281],[278,185],[274,232],[187,226],[309,165],[210,233],[305,193],[278,227],[193,239],[237,225],[209,229]];
-const KIWI=[[120,146]];
+const KIWI=[];
 const CHARS=[
   {id:'tiggy',name:'Tiggy',kind:'kiwi',cost:0,dir:'kiwi',pre:'k',dims:KIWI,sleep:['01'],blurb:'Your sleepy kiwi'},
   {id:'pippa',name:'Pippa',kind:'koala',cost:150,dir:'sprites',pre:'s',dims:SPR,sleep:['16','41','24','54'],blurb:'Your gentle sleepy koala'},
@@ -561,17 +563,18 @@ const charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
 const dayNo=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
 const unlockedChars=()=>CHARS.filter(c=>S.inv.unlocked.includes(c.id));
 function todaysChar(){const u=unlockedChars(),sel=S.settings.char;if(sel&&sel!=='mix'){const c=u.find(x=>x.id===sel);if(c)return c}return sel==='mix'&&u.length?u[dayNo()%u.length]:CHARS[0]}
-const spriteSrc=(c,i)=>c.id==='tiggy'?'art/kiwi/k01.webp':`art/${c.dir}/${c.pre}${String(i+1).padStart(2,'0')}.webp`;
+const spriteSrc=(c,i)=>c.id==='tiggy'?'':`art/${c.dir}/${c.pre}${String(i+1).padStart(2,'0')}.webp`;
 const sleeper=()=>{const c=todaysChar();return {c,i:c.sleep[dayNo()%c.sleep.length]}};
 function dailyTiggy(){
-  const c=todaysChar(),n=c.dims.length,i=((dayNo()*17)%n+n)%n,[w,h]=c.dims[i],k=Math.min(0.56,(sceneH()-30)/h);
+  const c=todaysChar();if(c.id==='tiggy')return '<div class="tg-daily tg-empty" role="img" aria-label="Tiggy artwork placeholder">🐦</div>';
+  const n=c.dims.length,i=((dayNo()*17)%n+n)%n,[w,h]=c.dims[i],k=Math.min(0.56,(sceneH()-30)/h);
   return `<img class="tg-daily" src="${spriteSrc(c,i)}" width="${Math.round(w*k)}" height="${Math.round(h*k)}" style="height:min(${Math.round(h*0.56)}px,calc(var(--sh,150px) - 30px));width:auto" alt="${c.name}" decoding="async" onerror="this.onerror=null;this.outerHTML=tiggy('happy',125)">`;
 }
 const sceneH=()=>Math.max(140,Math.min(236,(window.innerHeight||800)-560));
 function tiggy(state='happy',size=150){
-  const sleep=state==='sleepy',w=sleep?Math.round(size*2):Math.round(size*1.05),h=sleep?Math.round(size*1.45):Math.round(size*1.6);
+  const sleep=state==='sleepy',w=sleep?Math.round(size*2):Math.round(size*1.05),h=sleep?Math.round(size*1.45):Math.round(size*1.6),isTiggy=todaysChar().id==='tiggy';
   const fx=state==='cheering'?'<span class="tg-fx f1">✨</span><span class="tg-fx f2">⭐</span>':state==='worried'?'<span class="tg-fx drop">💧</span>':'';
-  return `<div class="tg" style="width:${w}px;height:${h}px"><div class="tg-vec">${tiggyVector(state,size)}</div><img class="tg-img ${state}" src="${state==='sleepy'?(()=>{const z=sleeper();return 'art/'+z.c.dir+'/'+z.c.pre+z.i+'.webp'})():ART[state]}" alt="${state==='sleepy'?todaysChar().name:'Tiggy the koala'}" loading="eager" decoding="async" onerror="this.onerror=null;this.style.display='none';const fallback=this.previousElementSibling;if(fallback)fallback.style.display='block';">${fx}</div>`;
+  return `<div class="tg" style="width:${w}px;height:${h}px">${isTiggy?'<div class="tg-empty" style="width:100%;height:100%;display:grid;place-items:center;font-size:72px">🐦</div>':`<div class="tg-vec">${tiggyVector(state,size)}</div><img class="tg-img ${state}" src="${state==='sleepy'?(()=>{const z=sleeper();return 'art/'+z.c.dir+'/'+z.c.pre+z.i+'.webp'})():ART[state]}" alt="${state==='sleepy'?todaysChar().name:'Tiggy'}" loading="eager" decoding="async" onerror="this.onerror=null;this.style.display='none';const fallback=this.previousElementSibling;if(fallback)fallback.style.display='block';">`}${fx}</div>`;
 }
 /* =========================================================
    UI state
@@ -863,7 +866,7 @@ function vStore(){
   const chars=CHARS.map(c=>{
     const own=S.inv.unlocked.includes(c.id),on=sel===c.id||(!S.settings.char&&c.id==='tiggy');
     const b=own?`<button class="btn sm ${on?'off':''}" data-act="pick-char" data-id="${c.id}">${on?'Selected ✓':'Select'}</button>`:buy(c.id,c.cost,false);
-    return `<div class="glass card char"><img src="${spriteSrc(c,0)}" alt="${c.name}" ${own?'':'class="locked"'}><div class="sd"><b>${c.name}</b><div class="sub">${c.blurb}</div></div>${b}</div>`;
+    return `<div class="glass card char">${c.id==='tiggy'?'<div class="char-empty" role="img" aria-label="Tiggy artwork placeholder">🐦</div>':`<img src="${spriteSrc(c,0)}" alt="${c.name}" ${own?'':'class="locked"'}>`}<div class="sd"><b>${c.name}</b><div class="sub">${c.blurb}</div></div>${b}</div>`;
   }).join('');
   const mix=u.length>1?`<div class="glass card store-row"><div class="si">🔀</div><div class="sd"><b>Mix it up</b><div class="sub">A different friend each day</div></div><button class="btn sm ${sel==='mix'?'off':''}" data-act="pick-char" data-id="mix">${sel==='mix'?'On ✓':'Use'}</button></div>`:'';
   const rec=canRecover()?`<div class="sub" style="margin-top:6px">You lost a ${st.lost.v}-night streak. You can win it back.</div>`:'';
