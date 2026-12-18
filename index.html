@@ -112,8 +112,11 @@ body[data-view=lights] #sky,body[data-view=wind] #sky .moon{display:none}
 .bedfab:active{transform:scale(.96)}
 /* Home: condensed to one screen */
 body[data-view=home] #app{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(100px + env(safe-area-inset-bottom))}
-body[data-view=home] .scene{--sh:clamp(96px,calc(var(--appH,100dvh) - 598px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),236px);height:var(--sh);margin:-2px -18px 4px}
-@media(max-height:800px){body[data-view=home] .lvlcard{display:none}}
+body[data-view=home] .scene{--sh:clamp(72px,calc(var(--appH,100dvh) - 604px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),236px);height:var(--sh);margin:-2px -18px 4px}
+body[data-view=home] .lvlcard{padding:8px 14px;margin-bottom:0}
+body[data-view=home] .lvlcard>div:first-child{margin-bottom:6px!important}
+body[data-view=home] .lvlcard b{font-size:14px!important}
+body[data-view=home] .lvlcard .bar-track{height:8px}
 body[data-view=home] .scene .tg-daily{bottom:26px}
 body[data-view=home] .say{margin:2px 4px 10px;font-size:16px}
 body[data-view=home] .say small{font-size:13px}
@@ -912,7 +915,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 22</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 23</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
