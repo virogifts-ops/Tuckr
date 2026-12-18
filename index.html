@@ -51,7 +51,7 @@ body[data-view=lights] #app>.view{flex:1;display:flex;flex-direction:column;min-
 body[data-view=lights]::before{background:#02040a;animation:none}
 h1,h2,h3{margin:0;font-weight:900;line-height:1.15}
 p{margin:0}
-#app{max-width:440px;margin:0 auto;min-height:100dvh;overflow-x:hidden;touch-action:pan-y;padding:calc(18px + env(safe-area-inset-top)) 18px calc(120px + env(safe-area-inset-bottom))}
+#app{max-width:440px;margin:0 auto;min-height:100dvh;overflow-x:clip;touch-action:pan-y;padding:calc(18px + env(safe-area-inset-top)) 18px calc(120px + env(safe-area-inset-bottom))}
 .view.enter{animation:rise .35s ease-out}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 
@@ -125,7 +125,7 @@ body[data-view=home] .dotcol{font-size:11px;gap:4px}
 body[data-view=home] .btn{min-height:50px}
 body[data-view=home] #app{touch-action:none}
 body[data-view=home] .btn.sm{min-height:42px;padding:0 14px;width:auto;margin:0;font-size:13px;white-space:nowrap}
-nav.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));
+nav.bar{position:fixed;left:50%;transform:translate3d(-50%,0,0);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden;bottom:calc(14px + env(safe-area-inset-bottom));
   width:min(92vw,400px);display:flex;padding:6px;border-radius:999px;z-index:5;
   background:var(--glass-bg);backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);
   border:1px solid rgba(255,255,255,.14);
@@ -803,7 +803,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 11</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 12</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
@@ -1109,8 +1109,28 @@ function missedModal(msg){
     <button class="btn btn-glass" style="margin:0" data-act="m-close">Close</button></div>`);
 }
 function strictMiss(n){
-  if(isRest(n.nightDate)){n.status='rest';n.skipMorning=true;save('nights');return}
-  n.status='missed';n.skipMorning=true;S.streak.current=0;save('streak','nights');
+  if(isRest(n.nightDate)){n.status='rest';n.skipMorning=true;save('nights');return {rest:true}}
+  const st=S.streak;n.status='missed';n.skipMorning=true;
+  if(st.freezes>0&&st.current>0){st.freezes--;st.lastSuccessNight=n.nightDate;n.freezeUsed=true;save('streak','nights');return {freezeUsed:true}}
+  st.current=0;save('streak','nights');return {};
+}
+/* one-off repair: an earlier version reset the streak on a strict-mode miss without spending a freeze */
+function repairStreak(){
+  try{
+    const st=S.streak;if(st.current!==0||st.freezes<1) return;
+    const m=S.nights.filter(n=>n.status==='missed'&&n.skipMorning&&!n.freezeUsed).sort((a,b)=>a.nightDate<b.nightDate?-1:1).pop();
+    if(!m||S.settings.repairedNight===m.nightDate) return;
+    if((parseYmd(ymd(new Date()))-parseYmd(m.nightDate))/864e5>3) return;
+    let prev=0,d=addDays(parseYmd(m.nightDate),-1);
+    for(let i=0;i<60;i++){const ds=ymd(d),x=getNight(ds);
+      if(x&&x.status==='success') prev++;
+      else if(x&&x.freezeUsed){}
+      else if(isRest(ds)&&!x){}
+      else break;
+      d=addDays(d,-1)}
+    S.settings.repairedNight=m.nightDate;
+    if(prev>0){st.current=prev;st.best=Math.max(st.best,prev);st.freezes--;st.lastSuccessNight=m.nightDate;m.freezeUsed=true;save('streak','nights','settings')}else save('settings');
+  }catch(e){}
 }
 
 /* =========================================================
@@ -1169,13 +1189,13 @@ const A={
   'm-peek':()=>{
     const n=getNight(currentNightDate());closeModal();if(!n)return;
     n.slips=(n.slips||0)+1;
-    if(n.slips>=3){strictMiss(n);if(n.status==='rest'){toast('Weekend night. Streak safe 🌴');go('home');return}missedModal("That's 3 peeks in one night, so tonight counts as a miss. Tomorrow's a fresh start.");render();return}
+    if(n.slips>=3){const r=strictMiss(n);if(n.status==='rest'){toast('Weekend night. Streak safe 🌴');go('home');return}missedModal(r.freezeUsed?"That's 3 peeks in one night, so tonight counts as a miss. A freeze ❄️ kept your streak safe.":"That's 3 peeks in one night, so tonight counts as a miss. Tomorrow's a fresh start.");render();return}
     save('nights');toast(`Logged (${n.slips}/3). Phone down, legend.`);
     ui.lightsFinal=true;go('lights');
   },
-  'm-up':()=>{const n=getNight(currentNightDate());closeModal();if(!n)return;strictMiss(n);
+  'm-up':()=>{const n=getNight(currentNightDate());closeModal();if(!n)return;const r=strictMiss(n);
     if(n.status==='rest'){toast('Weekend night. Streak safe 🌴');go('home');return}
-    missedModal("Still up? No drama. Tonight's marked and the streak resets, but tomorrow's a fresh start.");render()},
+    missedModal(r.freezeUsed?"Still up? No drama. Tonight counts as a miss, but a freeze ❄️ kept your streak safe.":"Still up? No drama. Tonight's marked and the streak resets, but tomorrow's a fresh start.");render()},
   'm-restart':()=>{closeModal();A['start-wind']()},
   'm-close':()=>{closeModal();go('home')},
   'push-test':()=>pushTest(),
@@ -1291,7 +1311,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   });
 }
 /* boot */
-housekeeping();
+housekeeping();repairStreak();
 ui.view=S.onboardingDone?'home':'onboarding';
 if(S.onboardingDone){const ck=pendingCheckin();if(ck){ui.ckDate=ck.nightDate;ui.view='checkin'}}
 render();
