@@ -111,8 +111,8 @@ body[data-view=lights] #sky,body[data-view=wind] #sky .moon{display:none}
 .bedfab:active{transform:scale(.96)}
 /* Home: condensed to one screen */
 body[data-view=home] #app{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(100px + env(safe-area-inset-bottom))}
-body[data-view=home] .scene{margin:-2px -18px 4px}
-@media(max-height:720px){body[data-view=home] .lvlcard{display:none}}
+body[data-view=home] .scene{--sh:clamp(96px,calc(100dvh - 598px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),236px);height:var(--sh);margin:-2px -18px 4px}
+@media(max-height:800px){body[data-view=home] .lvlcard{display:none}}
 body[data-view=home] .scene .tg-daily{bottom:26px}
 body[data-view=home] .say{margin:2px 4px 10px;font-size:16px}
 body[data-view=home] .say small{font-size:13px}
@@ -519,7 +519,7 @@ const SPR=[[297,301],[286,297],[298,299],[288,301],[311,287],[291,279],[322,276]
 const sceneH=()=>Math.max(140,Math.min(236,(window.innerHeight||800)-560));
 function dailyTiggy(){
   const d=new Date(),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5),n=SPR.length,i=((day*17)%n+n)%n,[w,h]=SPR[i],k=Math.min(0.56,(sceneH()-30)/h);
-  return `<img class="tg-daily" src="art/sprites/s${String(i+1).padStart(2,'0')}.webp" width="${Math.round(w*k)}" height="${Math.round(h*k)}" alt="Tiggy the koala" decoding="async" onerror="this.onerror=null;this.outerHTML=tiggy('happy',125)">`;
+  return `<img class="tg-daily" src="art/sprites/s${String(i+1).padStart(2,'0')}.webp" width="${Math.round(w*k)}" height="${Math.round(h*k)}" style="height:min(${Math.round(h*0.56)}px,calc(var(--sh,150px) - 30px));width:auto" alt="Tiggy the koala" decoding="async" onerror="this.onerror=null;this.outerHTML=tiggy('happy',125)">`;
 }
 function tiggy(state='happy',size=150){
   const sleep=state==='sleepy',w=sleep?Math.round(size*2):Math.round(size*1.05),h=sleep?Math.round(size*1.45):Math.round(size*1.6);
@@ -662,7 +662,7 @@ function vHome(){
   const lv=levelOf(S.xp),a=lvlStart(lv),b=lvlStart(lv+1),pct=Math.min(100,Math.round((S.xp-a)/(b-a)*100));
   const hr=now.getHours(),bedfab=(m.p==='sleeping'||m.p==='checkin'||hr<19)?'':'<button class="bedfab" data-act="sleep-now">Bedtime</button>';
   return `${bedfab}<div class="top hdr"><span></span>${brand()}<span></span></div>
-  <div class="scene" style="height:${sceneH()}px"><span class="spark" style="left:10%;top:18%;font-size:16px">✦</span><span class="spark" style="left:24%;top:48%;font-size:11px;animation-delay:.8s">✦</span><span class="spark" style="right:14%;top:56%;font-size:14px;animation-delay:1.6s">✦</span>
+  <div class="scene"><span class="spark" style="left:10%;top:18%;font-size:16px">✦</span><span class="spark" style="left:24%;top:48%;font-size:11px;animation-delay:.8s">✦</span><span class="spark" style="right:14%;top:56%;font-size:14px;animation-delay:1.6s">✦</span>
     <div class="cl back"></div><div class="cl b1"></div><div class="cl b2"></div>
     ${kipState==='sleepy'?tiggy(kipState,110):dailyTiggy()}<div class="cl front"></div></div>
   <div class="say">${say}${sub?`<small>${sub}</small>`:''}</div>
@@ -806,7 +806,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 13</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 14</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
@@ -833,18 +833,8 @@ function render(){
     ui.bt=setInterval(()=>{inhale=!inhale;if(el)el.textContent=inhale?'breathe in…':'breathe out…'},4000);
   }
   if(ui.view==='checkin'&&ui.result&&ui.result.ok) confetti();
-  if(ui.view==='home') fitHome();
 }
-function fitHome(){
-  const sc=document.querySelector('#app .scene'),img=sc&&sc.querySelector('.tg-daily'),lv=document.querySelector('#app .lvlcard'),de=document.documentElement;
-  if(!sc) return;
-  const set=h=>{sc.style.height=h+'px';if(img){const k=Math.min(img.naturalHeight?1:1,1),r=(+img.getAttribute('width'))/(+img.getAttribute('height'));img.style.height=Math.max(70,h-30)+'px';img.style.width=Math.round(Math.max(70,h-30)*r)+'px'}};
-  let h=sc.offsetHeight;
-  for(let i=0;i<40&&de.scrollHeight>innerHeight+1&&h>96;i++){h=Math.max(96,h-Math.max(4,de.scrollHeight-innerHeight));set(h)}
-  if(de.scrollHeight>innerHeight+1&&lv){lv.style.display='none';set(Math.min(236,h+0))}
-  for(let i=0;i<20&&de.scrollHeight>innerHeight+1&&h>80;i++){h-=Math.max(4,de.scrollHeight-innerHeight);set(h)}
-}
-window.addEventListener('resize',()=>{if(ui.view==='home')render()});
+
 function go(v){if(v==='lights'||v==='wind')ui.nightDs=currentNightDate();ui.view=v;ui.animate=true;window.scrollTo(0,0);render()}
 function makeStars(){
   const box=$('#stars');if(!box)return;
