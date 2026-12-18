@@ -911,7 +911,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 20</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 21</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
@@ -949,7 +949,20 @@ function makeStars(){
 }
 
 let toastT;
-function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
+// Hidden discoveries: each action rolls once per night (win or lose), so spamming gains nothing.
+const DISCOVER={wind:[.35,2,4],some:[.35,2,5],all:[.6,4,8],ready:[.45,3,6]},DISCOVER_CAP=15;
+function discover(key){
+  const n=ensureNight(currentNightDate()),cfg=DISCOVER[key];if(!cfg)return 0;
+  n.found=n.found||{};if(key in n.found)return 0;
+  const got=Object.values(n.found).reduce((a,b)=>a+b,0);
+  let amt=0;
+  if(got<DISCOVER_CAP&&Math.random()<cfg[0])amt=Math.min(DISCOVER_CAP-got,cfg[1]+Math.floor(Math.random()*(cfg[2]-cfg[1]+1)));
+  n.found[key]=amt;
+  if(amt){S.xp+=amt;n.xpEarned=(n.xpEarned||0)+amt;save('xp')}
+  save('nights');return amt;
+}
+const foundMsg=a=>`✨ You discovered ${a} point${a===1?'':'s'}!`;
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),msg.startsWith('✨')?3600:2600)}
 function openModal(html){const m=$('#modal');m.innerHTML=html;m.classList.add('open')}
 function closeModal(){const m=$('#modal');m.classList.remove('open');m.innerHTML=''}
 const modalOpen=()=>$('#modal').classList.contains('open');
@@ -1258,16 +1271,23 @@ const A={
   'ob-skipnotif':()=>{S.settings.notifications=false;save('settings');ui.obStep=4;ui.animate=true;render()},
   'ob-finish':()=>{S.onboardingDone=true;save('onboardingDone','user','settings');go('home')},
   'set-lead':el=>{S.settings.windDownMinutes=+el.dataset.v;save('settings');render()},
-  'start-wind':()=>{const n=ensureNight(currentNightDate());if(n.status==='missed')n.checks=[];save('nights');go('wind')},
+  'start-wind':()=>{const n=ensureNight(currentNightDate());if(n.status==='missed')n.checks=[];save('nights');const f=discover('wind');go('wind');if(f)setTimeout(()=>toast(foundMsg(f)),250)},
   check:el=>{
     const n=ensureNight(currentNightDate()),i=+el.dataset.i,k=n.checks.indexOf(i);
     if(k>=0)n.checks.splice(k,1);else n.checks.push(i);
     save('nights');el.classList.toggle('on');
     $('#ring').innerHTML=ringHTML(n.checks.length);
+    let f=0;
+    if(n.checks.length===CHECKS.length)f=discover('all');
+    else if(n.checks.length>=Math.ceil(CHECKS.length/2))f=discover('some');
+    if(f)toast(foundMsg(f));
   },
   ready:()=>{
     const n=ensureNight(currentNightDate());
-    if(n.checks.length===CHECKS.length&&!n.windBonus){n.windBonus=true;S.xp+=5;n.xpEarned=(n.xpEarned||0)+5;save('xp','nights');toast('Full checklist! +5 XP')}
+    let msg='';
+    if(n.checks.length===CHECKS.length&&!n.windBonus){n.windBonus=true;S.xp+=5;n.xpEarned=(n.xpEarned||0)+5;save('xp','nights');msg='Full checklist! +5 XP'}
+    const f=discover('ready');if(f)msg=foundMsg(f);
+    if(msg)toast(msg);
     ui.lightsFinal=false;go('lights');
   },
   buy:el=>buyItem(el.dataset.id),
