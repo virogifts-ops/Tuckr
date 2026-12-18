@@ -384,6 +384,17 @@ function load(){
   if(!Array.isArray(d.showers)) d.showers=[];
   if(!d.inv||!Array.isArray(d.inv.unlocked)) d.inv={unlocked:['tiggy'],spent:0,recovery:0};
   if(!d.inv.unlocked.includes('tiggy')) d.inv.unlocked.unshift('tiggy');
+  // Migrate the retired duplicate Pip character to the single canonical Biscuit entry.
+  let migrated=false;
+  if(d.inv.unlocked.includes('pip')){
+    d.inv.unlocked=d.inv.unlocked.filter(id=>id!=='pip');
+    if(!d.inv.unlocked.includes('biscuit')) d.inv.unlocked.push('biscuit');
+    migrated=true;
+  }
+  if(d.settings&&d.settings.char==='pip'){d.settings.char='biscuit';migrated=true;}
+  if(migrated){
+    try{localStorage.setItem(K.inv,JSON.stringify(d.inv));if(d.settings)localStorage.setItem(K.settings,JSON.stringify(d.settings));}catch(e){}
+  }
   return d;
 }
 function save(...keys){
@@ -529,7 +540,6 @@ const SPR=[[297,301],[286,297],[298,299],[288,301],[311,287],[291,279],[322,276]
 const CATP=[[157,248],[195,251],[194,243],[264,182],[197,238],[167,244],[199,249],[294,189],[161,246],[149,258],[315,190],[185,239],[220,220],[178,264],[271,189]],CATB=[[217,268],[237,249],[192,270],[211,260],[265,199],[253,257],[207,237],[290,175],[203,243],[235,281],[278,185],[274,232],[187,226],[309,165],[210,233],[305,193],[278,227],[193,239],[237,225],[209,229]];
 const CHARS=[
   {id:'tiggy',name:'Tiggy',kind:'koala',cost:0,dir:'sprites',pre:'s',dims:SPR,sleep:['16','41','24','54'],blurb:'Your sleepy koala'},
-  {id:'pip',name:'Pip',kind:'kitten',cost:150,dir:'cats',pre:'p',dims:CATP,sleep:['11','15','02'],blurb:'A sleepy tabby kitten in star pyjamas'},
   {id:'biscuit',name:'Biscuit',kind:'kitten',cost:300,dir:'cats',pre:'b',dims:CATB,sleep:['08','16','17','14'],blurb:'A cuddly tabby who loves a pillow'}
 ];
 const charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
