@@ -553,7 +553,6 @@ function tiggyVector(state='happy',size=150){
   </svg>`;
 }
 
-const ART={happy:'./art/tiggy-wave.png?v=3',cheering:'./art/tiggy-wave.png?v=3',worried:'./art/tiggy-wave.png?v=3'};
 const SPR=[[297,301],[286,297],[298,299],[288,301],[311,287],[291,279],[322,276],[280,301],[293,291],[284,292],[295,294],[307,354],[305,315],[311,294],[291,281],[306,267],[303,312],[305,309],[298,311],[296,312],[330,270],[264,312],[340,309],[342,271],[325,300],[277,320],[321,308],[295,301],[305,310],[288,267],[349,198],[309,301],[282,270],[291,280],[348,239],[300,240],[340,230],[358,213],[308,227],[297,227],[296,228],[271,209],[310,196],[258,232],[324,277],[304,315],[394,212],[294,264],[366,218],[315,269],[307,261],[283,246],[318,256],[330,219],[244,233],[243,218],[238,226]];
 const CATP=[[157,248],[195,251],[194,243],[264,182],[197,238],[167,244],[199,249],[294,189],[161,246],[149,258],[315,190],[185,239],[220,220],[178,264],[271,189]],CATB=[[217,268],[237,249],[192,270],[211,260],[265,199],[253,257],[207,237],[290,175],[203,243],[235,281],[278,185],[274,232],[187,226],[309,165],[210,233],[305,193],[278,227],[193,239],[237,225],[209,229]];
 const DOGS=[[226,235],[188,242],[185,244],[250,241],[336,162],[182,245],[273,212],[226,237],[334,218],[249,259],[273,161],[195,239],[212,249],[208,247],[173,249],[312,180],[222,246],[246,239],[262,242],[357,151],[234,245],[306,240],[310,218],[211,236],[228,239],[223,246],[346,179],[216,260],[330,160],[369,192],[258,267],[240,255]];
@@ -579,7 +578,7 @@ const sceneH=()=>Math.max(140,Math.min(236,(window.innerHeight||800)-560));
 function tiggy(state='happy',size=150){
   const sleep=state==='sleepy',w=sleep?Math.round(size*2):Math.round(size*1.05),h=sleep?Math.round(size*1.45):Math.round(size*1.6),isTiggy=todaysChar().id==='tiggy';
   const fx=state==='cheering'?'<span class="tg-fx f1">✨</span><span class="tg-fx f2">⭐</span>':state==='worried'?'<span class="tg-fx drop">💧</span>':'';
-  return `<div class="tg" style="width:${w}px;height:${h}px">${isTiggy?'':`<div class="tg-vec">${tiggyVector(state,size)}</div>`}<img class="tg-img ${state}" src="${state==='sleepy'?(()=>{const z=sleeper();return 'art/'+z.c.dir+'/'+z.c.pre+z.i+'.webp'})():(isTiggy?spriteSrc(todaysChar(),0):ART[state])}" alt="${todaysChar().name}" loading="eager" decoding="async" onerror="this.onerror=null;this.style.display='none';const fallback=this.previousElementSibling;if(fallback)fallback.style.display='block';">${fx}</div>`;
+  return `<div class="tg" style="width:${w}px;height:${h}px">${isTiggy?'':`<div class="tg-vec">${tiggyVector(state,size)}</div>`}<img class="tg-img ${state}" src="${state==='sleepy'?(()=>{const z=sleeper();return 'art/'+z.c.dir+'/'+z.c.pre+z.i+'.webp'})():spriteSrc(todaysChar(),0)}" alt="${todaysChar().name}" loading="eager" decoding="async" onerror="this.onerror=null;this.style.display='none';const fallback=this.previousElementSibling;if(fallback)fallback.style.display='block';">${fx}</div>`;
 }
 /* =========================================================
    UI state
@@ -912,7 +911,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 19</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 20</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
@@ -1062,7 +1061,7 @@ function showTakeover(kind,msg){
 }
 function closeTakeover(){const el=$('#takeover');el.className='';el.innerHTML=''}
 async function osNotify(kind,msg){
-  const opts={body:msg.body,icon:ICON,badge:ICON,image:new URL('art/tiggy-wave.png',location.href).href,tag:'tuckr-'+kind,
+  const opts={body:msg.body,icon:ICON,badge:ICON,image:new URL('art/kiwi/k02.webp',location.href).href,tag:'tuckr-'+kind,
     requireInteraction:kind==='bed'||kind==='late',vibrate:TK[kind].vib,data:{kind}};
   try{
     if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration()||await navigator.serviceWorker.ready;if(reg){await reg.showNotification(msg.title,opts);return}}
