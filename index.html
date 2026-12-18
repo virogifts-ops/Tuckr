@@ -125,6 +125,16 @@ body[data-view=home] .dotcol{font-size:11px;gap:4px}
 body[data-view=home] .btn{min-height:50px}
 body[data-view=home] #app{touch-action:none}
 body[data-view=home] .btn.sm{min-height:42px;padding:0 14px;width:auto;margin:0;font-size:13px;white-space:nowrap}
+
+.store-row,.char{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:10px}
+.store-row .si{font-size:28px;width:40px;text-align:center}
+.sd{flex:1;min-width:0}.sd b{font-size:16px;font-weight:900}
+.char img{width:64px;height:64px;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(10,5,40,.4))}
+.char img.locked{filter:brightness(.35) saturate(.4) drop-shadow(0 6px 8px rgba(10,5,40,.4))}
+.btn.sm.off{opacity:.5}
+.inv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.inv b{display:block;font-size:26px;font-weight:900}.inv span{display:block;font-size:12px;font-weight:800;color:var(--dim)}.inv small{display:block;font-size:11px;color:var(--faint);margin-top:4px}
+body[data-view=store] .btn.sm{min-height:42px;padding:0 14px;width:auto;margin:0;font-size:13px;white-space:nowrap}
 nav.bar{position:fixed;left:50%;transform:translate3d(-50%,0,0);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden;bottom:calc(14px + env(safe-area-inset-bottom));
   width:min(92vw,400px);display:flex;padding:6px;border-radius:999px;z-index:5;
   background:var(--glass-bg);backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);
@@ -354,12 +364,12 @@ let _lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-_lt<3
 /* =========================================================
    Storage
    ========================================================= */
-const K={user:'tukr.user',settings:'tukr.settings',streak:'tukr.streak',xp:'tukr.xp',nights:'tukr.nights',showers:'tukr.showers',onboardingDone:'tukr.onboardingDone'};
+const K={user:'tukr.user',settings:'tukr.settings',streak:'tukr.streak',xp:'tukr.xp',nights:'tukr.nights',showers:'tukr.showers',inv:'tukr.inv',onboardingDone:'tukr.onboardingDone'};
 const DEF=()=>({
   user:{name:'',bedtime:'23:00',waketime:'07:00',showerTime:'08:00'},
   settings:{strictMode:true,notifications:true,windDownMinutes:30,showerReminder:true,weekendFree:true},
   streak:{current:0,best:0,freezes:1,lastSuccessNight:null},
-  xp:0,nights:[],showers:[],onboardingDone:false
+  xp:0,nights:[],showers:[],inv:{unlocked:['tiggy'],spent:0,recovery:0},onboardingDone:false
 });
 function load(){
   const d=DEF();
@@ -372,6 +382,8 @@ function load(){
   }
   if(!Array.isArray(d.nights)) d.nights=[];
   if(!Array.isArray(d.showers)) d.showers=[];
+  if(!d.inv||!Array.isArray(d.inv.unlocked)) d.inv={unlocked:['tiggy'],spent:0,recovery:0};
+  if(!d.inv.unlocked.includes('tiggy')) d.inv.unlocked.unshift('tiggy');
   return d;
 }
 function save(...keys){
@@ -512,19 +524,29 @@ function tiggyVector(state='happy',size=150){
   </svg>`;
 }
 
-const SLEEPERS=['16','41','24','54'];
-const sleeper=()=>{const d=new Date();return SLEEPERS[Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)%SLEEPERS.length]};
-const ART={happy:'./art/tiggy-wave.png?v=3',cheering:'./art/tiggy-wave.png?v=3',worried:'./art/tiggy-wave.png?v=3',get sleepy(){return './art/sprites/s'+sleeper()+'.webp'}};
+const ART={happy:'./art/tiggy-wave.png?v=3',cheering:'./art/tiggy-wave.png?v=3',worried:'./art/tiggy-wave.png?v=3'};
 const SPR=[[297,301],[286,297],[298,299],[288,301],[311,287],[291,279],[322,276],[280,301],[293,291],[284,292],[295,294],[307,354],[305,315],[311,294],[291,281],[306,267],[303,312],[305,309],[298,311],[296,312],[330,270],[264,312],[340,309],[342,271],[325,300],[277,320],[321,308],[295,301],[305,310],[288,267],[349,198],[309,301],[282,270],[291,280],[348,239],[300,240],[340,230],[358,213],[308,227],[297,227],[296,228],[271,209],[310,196],[258,232],[324,277],[304,315],[394,212],[294,264],[366,218],[315,269],[307,261],[283,246],[318,256],[330,219],[244,233],[243,218],[238,226]];
-const sceneH=()=>Math.max(140,Math.min(236,(window.innerHeight||800)-560));
+const CATP=[[157,248],[195,251],[194,243],[264,182],[197,238],[167,244],[199,249],[294,189],[161,246],[149,258],[315,190],[185,239],[220,220],[178,264],[271,189]],CATB=[[217,268],[237,249],[192,270],[211,260],[265,199],[253,257],[207,237],[290,175],[203,243],[235,281],[278,185],[274,232],[187,226],[309,165],[210,233],[305,193],[278,227],[193,239],[237,225],[209,229]];
+const CHARS=[
+  {id:'tiggy',name:'Tiggy',kind:'koala',cost:0,dir:'sprites',pre:'s',dims:SPR,sleep:['16','41','24','54'],blurb:'Your sleepy koala'},
+  {id:'pip',name:'Pip',kind:'kitten',cost:150,dir:'cats',pre:'p',dims:CATP,sleep:['11','15','02'],blurb:'A sleepy tabby kitten in star pyjamas'},
+  {id:'biscuit',name:'Biscuit',kind:'kitten',cost:300,dir:'cats',pre:'b',dims:CATB,sleep:['08','16','17','14'],blurb:'A cuddly tabby who loves a pillow'}
+];
+const charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
+const dayNo=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
+const unlockedChars=()=>CHARS.filter(c=>S.inv.unlocked.includes(c.id));
+function todaysChar(){const u=unlockedChars(),sel=S.settings.char;if(sel&&sel!=='mix'){const c=u.find(x=>x.id===sel);if(c)return c}return sel==='mix'&&u.length?u[dayNo()%u.length]:CHARS[0]}
+const spriteSrc=(c,i)=>`art/${c.dir}/${c.pre}${String(i+1).padStart(2,'0')}.webp`;
+const sleeper=()=>{const c=todaysChar();return {c,i:c.sleep[dayNo()%c.sleep.length]}};
 function dailyTiggy(){
-  const d=new Date(),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5),n=SPR.length,i=((day*17)%n+n)%n,[w,h]=SPR[i],k=Math.min(0.56,(sceneH()-30)/h);
-  return `<img class="tg-daily" src="art/sprites/s${String(i+1).padStart(2,'0')}.webp" width="${Math.round(w*k)}" height="${Math.round(h*k)}" style="height:min(${Math.round(h*0.56)}px,calc(var(--sh,150px) - 30px));width:auto" alt="Tiggy the koala" decoding="async" onerror="this.onerror=null;this.outerHTML=tiggy('happy',125)">`;
+  const c=todaysChar(),n=c.dims.length,i=((dayNo()*17)%n+n)%n,[w,h]=c.dims[i],k=Math.min(0.56,(sceneH()-30)/h);
+  return `<img class="tg-daily" src="${spriteSrc(c,i)}" width="${Math.round(w*k)}" height="${Math.round(h*k)}" style="height:min(${Math.round(h*0.56)}px,calc(var(--sh,150px) - 30px));width:auto" alt="${c.name}" decoding="async" onerror="this.onerror=null;this.outerHTML=tiggy('happy',125)">`;
 }
+const sceneH=()=>Math.max(140,Math.min(236,(window.innerHeight||800)-560));
 function tiggy(state='happy',size=150){
   const sleep=state==='sleepy',w=sleep?Math.round(size*2):Math.round(size*1.05),h=sleep?Math.round(size*1.45):Math.round(size*1.6);
   const fx=state==='cheering'?'<span class="tg-fx f1">✨</span><span class="tg-fx f2">⭐</span>':state==='worried'?'<span class="tg-fx drop">💧</span>':'';
-  return `<div class="tg" style="width:${w}px;height:${h}px"><div class="tg-vec">${tiggyVector(state,size)}</div><img class="tg-img ${state}" src="${ART[state]}" alt="Tiggy the koala" loading="eager" decoding="async" onerror="this.onerror=null;this.style.display='none';const fallback=this.previousElementSibling;if(fallback)fallback.style.display='block';">${fx}</div>`;
+  return `<div class="tg" style="width:${w}px;height:${h}px"><div class="tg-vec">${tiggyVector(state,size)}</div><img class="tg-img ${state}" src="${state==='sleepy'?(()=>{const z=sleeper();return 'art/'+z.c.dir+'/'+z.c.pre+z.i+'.webp'})():ART[state]}" alt="${state==='sleepy'?todaysChar().name:'Tiggy the koala'}" loading="eager" decoding="async" onerror="this.onerror=null;this.style.display='none';const fallback=this.previousElementSibling;if(fallback)fallback.style.display='block';">${fx}</div>`;
 }
 /* =========================================================
    UI state
@@ -533,6 +555,7 @@ const ui={view:'home',obStep:0,lightsFinal:false,result:null,ckDate:null,animate
 const icon={
   home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>',
   stats:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',
+  store:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg>',
   gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>'
 };
 
@@ -572,7 +595,7 @@ function applySuccess(n,now=new Date()){
   if(st.lastSuccessNight){
     const gap=Math.round((parseYmd(n.nightDate)-parseYmd(st.lastSuccessNight))/864e5);
     let broke=false;for(let g=1;g<gap;g++){if(!isRest(ymd(addDays(parseYmd(st.lastSuccessNight),g)))){broke=true;break}}
-    if(broke) st.current=0;
+    if(broke){if(st.current>=2)st.lost={v:st.current,at:Date.now(),night:st.lastSuccessNight};st.current=0}
   }
   st.current++; st.best=Math.max(st.best,st.current); st.lastSuccessNight=n.nightDate;
   if(st.current%7===0){res.xp+=20;if(st.freezes<2){st.freezes++;res.freezeEarned=true}}
@@ -585,7 +608,7 @@ function applyMiss(n,now=new Date()){
   if(isRest(n.nightDate)){n.status='rest';n.checkedInAt=now.toISOString();res.rest=true;res.streak=st.current;save('nights');return res}
   n.status='missed';n.checkedInAt=now.toISOString();
   if(st.freezes>0&&st.current>0){st.freezes--;st.lastSuccessNight=n.nightDate;n.freezeUsed=true;res.freezeUsed=true;res.streak=st.current}
-  else{st.current=0}
+  else{if(st.current>=2)st.lost={v:st.current,at:Date.now(),night:n.nightDate};st.current=0}
   save('streak','nights'); return res;
 }
 
@@ -594,7 +617,7 @@ function applyMiss(n,now=new Date()){
    ========================================================= */
 function nav(){
   const b=(v,i,l)=>`<button class="${ui.view===v?'on':''}" data-act="nav" data-to="${v}">${icon[i]}${l}</button>`;
-  return `<nav class="bar">${b('home','home','Home')}${b('stats','stats','Stats')}${b('settings','gear','Settings')}</nav>`;
+  return `<nav class="bar">${b('home','home','Home')}${b('stats','stats','Stats')}${b('store','store','Store')}${b('settings','gear','Settings')}</nav>`;
 }
 const brand=()=>`<div class="brand"><span class="wordmark">Tuckr</span></div>`;
 
@@ -779,6 +802,56 @@ function pushStatus(){
   if(!PUSH_API||PUSH_API.includes('__PUSH')) return 'Paste your reminder server address below first';
   return S.settings.pushOn?(pushDiag?'Problem: '+pushDiag:'On. Tuckr can remind you even when closed'):(pushDiag||'Off');
 }
+
+/* ---------- Store ---------- */
+const FREEZE_COST=40,RECOVERY_COST=100,FREEZE_MAX=3;
+const balance=()=>Math.max(0,S.xp-(S.inv.spent||0));
+const canRecover=()=>{const l=S.streak.lost;return !!(l&&l.v>=2&&Date.now()-l.at<3*864e5&&S.streak.current<l.v)};
+function spend(n){S.inv.spent=(S.inv.spent||0)+n;save('inv')}
+function buyItem(id){
+  const bal=balance();
+  if(id==='freeze'){
+    if(S.streak.freezes>=FREEZE_MAX) return toast('You already hold the maximum ❄️');
+    if(bal<FREEZE_COST) return toast(`Need ${FREEZE_COST-bal} more XP`);
+    spend(FREEZE_COST);S.streak.freezes++;save('streak');toast('Freeze added ❄️');
+  }else if(id==='recovery'){
+    if(bal<RECOVERY_COST) return toast(`Need ${RECOVERY_COST-bal} more XP`);
+    spend(RECOVERY_COST);S.inv.recovery=(S.inv.recovery||0)+1;save('inv');toast('Streak recovery added 🛟');
+  }else{
+    const c=CHARS.find(x=>x.id===id);if(!c||S.inv.unlocked.includes(id)) return;
+    if(bal<c.cost) return toast(`Need ${c.cost-bal} more XP`);
+    spend(c.cost);S.inv.unlocked.push(id);S.settings.char=id;save('inv','settings');toast(`${c.name} unlocked! 🎉`);
+  }
+  render();
+}
+function useRecovery(){
+  if(!S.inv.recovery||!canRecover()) return toast('Nothing to recover right now');
+  const st=S.streak,l=st.lost;
+  st.current=l.v+st.current;st.best=Math.max(st.best,st.current);
+  if(l.night&&(!st.lastSuccessNight||l.night>st.lastSuccessNight)) st.lastSuccessNight=l.night;
+  delete st.lost;S.inv.recovery--;save('streak','inv');toast(`Streak back to ${st.current} 🔥`);render();
+}
+function vStore(){
+  const bal=balance(),st=S.streak,sel=S.settings.char||'tiggy',u=unlockedChars();
+  const row=(emoji,title,desc,cost,btn)=>`<div class="glass card store-row"><div class="si">${emoji}</div><div class="sd"><b>${title}</b><div class="sub">${desc}</div></div>${btn}</div>`;
+  const buy=(id,cost,dis)=>`<button class="btn sm ${dis||bal<cost?'off':''}" data-act="buy" data-id="${id}">${cost} XP</button>`;
+  const chars=CHARS.map(c=>{
+    const own=S.inv.unlocked.includes(c.id),on=sel===c.id||(!S.settings.char&&c.id==='tiggy');
+    const b=own?`<button class="btn sm ${on?'off':''}" data-act="pick-char" data-id="${c.id}">${on?'Selected ✓':'Select'}</button>`:buy(c.id,c.cost,false);
+    return `<div class="glass card char"><img src="${spriteSrc(c,0)}" alt="${c.name}" ${own?'':'class="locked"'}><div class="sd"><b>${c.name}</b><div class="sub">${c.blurb}</div></div>${b}</div>`;
+  }).join('');
+  const mix=u.length>1?`<div class="glass card store-row"><div class="si">🔀</div><div class="sd"><b>Mix it up</b><div class="sub">A different friend each day</div></div><button class="btn sm ${sel==='mix'?'off':''}" data-act="pick-char" data-id="mix">${sel==='mix'?'On ✓':'Use'}</button></div>`:'';
+  const rec=canRecover()?`<div class="sub" style="margin-top:6px">You lost a ${st.lost.v}-night streak. You can win it back.</div>`:'';
+  return `<div class="top"><h2 style="font-size:28px">Store</h2><span class="chip">✨ ${bal} XP</span></div>
+  <h3 class="sec" style="margin:4px 4px 10px">Boosts</h3>
+  ${row('❄️','Streak freeze',`Protects a missed night. You have ${st.freezes}/${FREEZE_MAX}.`,FREEZE_COST,buy('freeze',FREEZE_COST,st.freezes>=FREEZE_MAX))}
+  ${row('🛟','Streak recovery','Win back a streak you lost in the last 3 days.',RECOVERY_COST,buy('recovery',RECOVERY_COST,false))}
+  <h3 class="sec" style="margin:14px 4px 10px">Characters</h3>
+  ${chars}${mix}
+  <h3 class="sec" style="margin:14px 4px 10px">Inventory</h3>
+  <div class="glass card"><div class="inv"><div><b>${st.freezes}</b><span>❄️ Freezes</span><small>Used automatically</small></div><div><b>${S.inv.recovery||0}</b><span>🛟 Recoveries</span>${(S.inv.recovery||0)>0?`<button class="btn sm ${canRecover()?'':'off'}" data-act="use-recovery" style="margin-top:6px">Use now</button>`:'<small>None yet</small>'}</div><div><b>${u.length}</b><span>🐾 Characters</span><small>of ${CHARS.length}</small></div></div>${rec}</div>
+  <p class="sub" style="margin:10px 4px 0">Earn XP by sleeping on time (+10), showering (+10) and hitting weekly streaks (+20). Spending XP never lowers your level.</p>`;
+}
 function vSettings(){
   const u=S.user,s=S.settings;
   const sw=(k,v)=>`<button class="switch ${v?'on':''}" role="switch" aria-checked="${!!v}" data-act="toggle" data-key="${k}"></button>`;
@@ -806,7 +879,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 14</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 15</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
@@ -821,8 +894,8 @@ function vSettings(){
    ========================================================= */
 function render(){
   document.body.dataset.view=ui.view;
-  const views={onboarding:vOnboarding,home:vHome,stats:vStats,settings:vSettings,wind:vWind,lights:vLights,checkin:vCheckin};
-  const showNav=['home','stats','settings'].includes(ui.view);
+  const views={onboarding:vOnboarding,home:vHome,stats:vStats,store:vStore,settings:vSettings,wind:vWind,lights:vLights,checkin:vCheckin};
+  const showNav=['home','stats','store','settings'].includes(ui.view);
   $('#app').innerHTML=`<div class="view ${ui.animate?'enter':''}">${views[ui.view]()}</div>${showNav?nav():''}`;
   ui.animate=false;
   clearInterval(ui.bt);
@@ -1105,7 +1178,7 @@ function strictMiss(n){
   if(isRest(n.nightDate)){n.status='rest';n.skipMorning=true;save('nights');return {rest:true}}
   const st=S.streak;n.status='missed';n.skipMorning=true;
   if(st.freezes>0&&st.current>0){st.freezes--;st.lastSuccessNight=n.nightDate;n.freezeUsed=true;save('streak','nights');return {freezeUsed:true}}
-  st.current=0;save('streak','nights');return {};
+  if(st.current>=2)st.lost={v:st.current,at:Date.now(),night:n.nightDate};st.current=0;save('streak','nights');return {};
 }
 /* one-off repair: an earlier version reset the streak on a strict-mode miss without spending a freeze */
 function repairStreak(){
@@ -1165,6 +1238,9 @@ const A={
     if(n.checks.length===CHECKS.length&&!n.windBonus){n.windBonus=true;S.xp+=5;n.xpEarned=(n.xpEarned||0)+5;save('xp','nights');toast('Full checklist! +5 XP')}
     ui.lightsFinal=false;go('lights');
   },
+  buy:el=>buyItem(el.dataset.id),
+  'pick-char':el=>{S.settings.char=el.dataset.id;save('settings');toast(el.dataset.id==='mix'?'A new friend every day 🔀':charById(el.dataset.id).name+' is on duty 🐾');render()},
+  'use-recovery':()=>useRecovery(),
   'lights-back':()=>{ui.lightsFinal=false;go('home')},
   'undo-sleep':()=>{const n=getNight(currentNightDate());if(n&&n.status==='sleeping'){n.status='pending';delete n.lightsOutAt;save('nights')}ui.lightsFinal=false;go('home')},
   'sleep-now':()=>{ensureNight(currentNightDate());ui.lightsFinal=false;go('lights')},
