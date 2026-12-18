@@ -7,7 +7,7 @@ self.addEventListener('push',e=>{
   try{d=e.data.json()}catch(_){d={title:'Tuckr',body:e.data?e.data.text():''}}
   const kind=d.kind||'';
   const strong=kind==='bed'||kind==='late';
-  const opts={body:d.body||'',icon:asset('apple-touch-icon.png'),badge:asset('favicon.png'),image:asset('art/kiwi/k02.webp'),
+  const opts={body:d.body||'',icon:asset('apple-touch-icon.png'),badge:asset('favicon.png'),image:asset('art/tiggy-wave.png'),
     tag:'tuckr-'+kind,renotify:true,requireInteraction:strong,vibrate:strong?[300,100,300,100,300]:[150,80,150],
     data:{kind,title:d.title,body:d.body}};
   e.waitUntil((async()=>{
