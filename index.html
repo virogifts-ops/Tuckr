@@ -380,7 +380,7 @@ let _lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-_lt<3
 const K={user:'tukr.user',settings:'tukr.settings',streak:'tukr.streak',xp:'tukr.xp',nights:'tukr.nights',showers:'tukr.showers',inv:'tukr.inv',onboardingDone:'tukr.onboardingDone'};
 const DEF=()=>({
   user:{name:'',bedtime:'23:00',waketime:'07:00',showerTime:'08:00'},
-  settings:{strictMode:true,notifications:true,windDownMinutes:30,showerReminder:true,weekendFree:true},
+  settings:{strictMode:true,notifications:true,windDownMinutes:30,showerReminder:true,weekendFree:true,char:'mix',mixAutoEnabled:false},
   streak:{current:0,best:0,freezes:1,lastSuccessNight:null},
   xp:0,nights:[],showers:[],inv:{unlocked:['tiggy','pippa'],spent:0,recovery:0},onboardingDone:false
 });
@@ -407,6 +407,9 @@ function load(){
     migrated=true;
   }
   if(d.settings&&d.settings.char==='pip'){d.settings.char='biscuit';migrated=true;}
+  // Enable daily character rotation once for every existing and new local profile.
+  // Users can still choose a single character manually afterwards.
+  if(!d.settings.mixAutoEnabled){d.settings.char='mix';d.settings.mixAutoEnabled=true;migrated=true;}
   if(migrated){
     try{localStorage.setItem(K.inv,JSON.stringify(d.inv));if(d.settings)localStorage.setItem(K.settings,JSON.stringify(d.settings));}catch(e){}
   }
