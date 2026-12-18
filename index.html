@@ -32,7 +32,7 @@ html{background:#0b1025;overscroll-behavior:none;touch-action:manipulation;-webk
 html,body{margin:0;min-height:100%;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;color:var(--ink);
   font-family:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;font-weight:600;
   -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
-body::before{content:"";position:fixed;inset:0;z-index:-3;
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--appH,100%);z-index:-3;
   background:
     radial-gradient(70% 30% at 50% 36%,rgba(116,108,157,.16),transparent 72%),
     radial-gradient(90% 36% at 20% 58%,rgba(70,66,119,.22),transparent 70%),
@@ -51,7 +51,7 @@ body[data-view=lights] #app>.view{flex:1;display:flex;flex-direction:column;min-
 body[data-view=lights]::before{background:#02040a;animation:none}
 h1,h2,h3{margin:0;font-weight:900;line-height:1.15}
 p{margin:0}
-#app{max-width:440px;margin:0 auto;min-height:100dvh;overflow-x:clip;touch-action:pan-y;padding:calc(18px + env(safe-area-inset-top)) 18px calc(120px + env(safe-area-inset-bottom))}
+#app{max-width:440px;margin:0 auto;min-height:var(--appH,100dvh);overflow-x:clip;touch-action:pan-y;padding:calc(18px + env(safe-area-inset-top)) 18px calc(120px + env(safe-area-inset-bottom))}
 .view.enter{animation:rise .35s ease-out}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 
@@ -98,7 +98,7 @@ p{margin:0}
 .lab,label.f>.lab{display:flex;align-items:center;gap:10px;color:#cdbdff;font-weight:800;font-size:19px;margin:0 0 8px 2px}
 label.f>.lab{margin:0 0 8px 2px}
 .lab svg{width:28px;height:28px;flex:none}
-#sky{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden}
+#sky{position:fixed;top:0;left:0;right:0;height:var(--appH,100%);z-index:-2;pointer-events:none;overflow:hidden}
 #sky i{position:absolute;border-radius:50%;background:#d9cba5;box-shadow:0 0 5px rgba(217,203,165,.48);animation:twinkle 3.5s ease-in-out infinite}
 #sky .moon{position:absolute;top:84px;right:18px;width:58px;height:58px;filter:drop-shadow(0 0 12px rgba(255,232,166,.6))}
 body[data-view=lights] #sky,body[data-view=wind] #sky .moon{display:none}
@@ -111,7 +111,7 @@ body[data-view=lights] #sky,body[data-view=wind] #sky .moon{display:none}
 .bedfab:active{transform:scale(.96)}
 /* Home: condensed to one screen */
 body[data-view=home] #app{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(100px + env(safe-area-inset-bottom))}
-body[data-view=home] .scene{--sh:clamp(96px,calc(100dvh - 598px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),236px);height:var(--sh);margin:-2px -18px 4px}
+body[data-view=home] .scene{--sh:clamp(96px,calc(var(--appH,100dvh) - 598px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),236px);height:var(--sh);margin:-2px -18px 4px}
 @media(max-height:800px){body[data-view=home] .lvlcard{display:none}}
 body[data-view=home] .scene .tg-daily{bottom:26px}
 body[data-view=home] .say{margin:2px 4px 10px;font-size:16px}
@@ -135,7 +135,7 @@ body[data-view=home] .btn.sm{min-height:42px;padding:0 14px;width:auto;margin:0;
 .inv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
 .inv b{display:block;font-size:26px;font-weight:900}.inv span{display:block;font-size:12px;font-weight:800;color:var(--dim)}.inv small{display:block;font-size:11px;color:var(--faint);margin-top:4px}
 body[data-view=store] .btn.sm{min-height:42px;padding:0 14px;width:auto;margin:0;font-size:13px;white-space:nowrap}
-nav.bar{position:fixed;left:50%;transform:translate3d(-50%,0,0);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden;bottom:calc(14px + env(safe-area-inset-bottom));
+nav.bar{position:fixed;left:50%;transform:translate3d(-50%,-100%,0);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden;top:calc(var(--appH,100vh) - 14px - env(safe-area-inset-bottom));
   width:min(92vw,400px);display:flex;padding:6px;border-radius:999px;z-index:5;
   background:var(--glass-bg);backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);
   border:1px solid rgba(255,255,255,.14);
@@ -234,7 +234,7 @@ details p{color:var(--dim);margin-top:10px;font-size:15px;line-height:1.5}
 details p b{color:var(--ink)}
 
 /* ---------- Onboarding ---------- */
-.ob{min-height:calc(100dvh - 140px);display:flex;flex-direction:column}
+.ob{min-height:calc(var(--appH,100dvh) - 140px);display:flex;flex-direction:column}
 .chunks{display:flex;gap:6px;margin-bottom:26px}
 .chunks i{flex:1;height:10px;border-radius:99px;background:rgba(255,255,255,.12)}
 .chunks i.on{background:linear-gradient(180deg,#a6f59b,var(--green));box-shadow:0 0 10px rgba(99,217,90,.5)}
@@ -268,7 +268,7 @@ details p b{color:var(--ink)}
 
 /* ---------- Lights out ---------- */
 .lights{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;text-align:center;position:relative}
-.stars{position:fixed;inset:0;z-index:-1;pointer-events:none}
+.stars{position:fixed;top:0;left:0;right:0;height:var(--appH,100%);z-index:-1;pointer-events:none}
 .stars span{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:twinkle 3s ease-in-out infinite}
 @keyframes twinkle{50%{opacity:.2;transform:scale(.6)}}
 .lights h1{font-size:30px;margin:12px 0 8px}
@@ -312,7 +312,7 @@ body[data-view=home] .nav-hills{display:block}
   background:radial-gradient(60% 80% at 50% 100%,rgba(91,83,132,.28),rgba(49,54,91,.18) 60%,transparent 78%)}
 
 /* ---------- Big pop-up ---------- */
-#takeover{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:calc(22px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));overflow:auto;
+#takeover{position:fixed;top:0;left:0;right:0;height:var(--appH,100%);z-index:50;display:none;align-items:center;justify-content:center;padding:calc(22px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));overflow:auto;
   background:radial-gradient(80% 50% at 50% 18%,rgba(111,100,155,.2),transparent 70%),linear-gradient(#171a35,#0b1025)}
 #takeover.open{display:flex;animation:tk-in .45s cubic-bezier(.2,.9,.3,1.1)}
 @keyframes tk-in{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
@@ -325,7 +325,7 @@ body[data-view=home] .nav-hills{display:block}
 .tk-card p{color:var(--dim);font-size:18px;margin-bottom:24px;text-wrap:balance}
 
 /* ---------- Modal / toast / confetti ---------- */
-#modal{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(3,5,12,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#modal{position:fixed;top:0;left:0;right:0;height:var(--appH,100%);z-index:20;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(3,5,12,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #modal.open{display:flex;animation:rise .25s ease-out}
 .mcard{width:100%;max-width:380px;padding:22px;text-align:center}
 .mcard h2{font-size:24px;margin:10px 0 6px}
@@ -335,7 +335,7 @@ body[data-view=home] .nav-hills{display:block}
   background:var(--glass-bg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.18);
   box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4),0 12px 30px -8px rgba(0,0,0,.6)}
 #toast.show{transform:translate(-50%,0)}
-.confetti{position:fixed;inset:0;z-index:25;pointer-events:none}
+.confetti{position:fixed;top:0;left:0;right:0;height:var(--appH,100%);z-index:25;pointer-events:none}
 .result h1{font-size:30px;margin:10px 0 8px}
 .result .xp{display:inline-block;margin:6px 0 18px;padding:8px 16px;border-radius:99px;font-weight:900;font-size:18px;color:#3a2800;
   background:linear-gradient(180deg,#ffe07a,var(--yellow));box-shadow:0 3px 0 var(--yellow-dark),inset 0 2px 0 rgba(255,255,255,.5)}
@@ -359,6 +359,16 @@ body[data-view=home] .nav-hills{display:block}
 'use strict';
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+function setAppH(){
+  try{
+    const st=window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+    let h=window.innerHeight;
+    if(st&&window.innerHeight>window.innerWidth) h=Math.max(h,Math.max(screen.height,screen.width));
+    document.documentElement.style.setProperty('--appH',h+'px');
+  }catch(e){}
+}
+setAppH();
+['resize','pageshow','orientationchange','visibilitychange','focus'].forEach(t=>window.addEventListener(t,()=>{requestAnimationFrame(setAppH)}));
 let _lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-_lt<300)e.preventDefault();_lt=n},{passive:false});
 
 /* =========================================================
@@ -889,7 +899,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 15</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 16</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
