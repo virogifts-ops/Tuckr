@@ -556,9 +556,9 @@ function tiggyVector(state='happy',size=150){
 const ART={happy:'./art/tiggy-wave.png?v=3',cheering:'./art/tiggy-wave.png?v=3',worried:'./art/tiggy-wave.png?v=3'};
 const SPR=[[297,301],[286,297],[298,299],[288,301],[311,287],[291,279],[322,276],[280,301],[293,291],[284,292],[295,294],[307,354],[305,315],[311,294],[291,281],[306,267],[303,312],[305,309],[298,311],[296,312],[330,270],[264,312],[340,309],[342,271],[325,300],[277,320],[321,308],[295,301],[305,310],[288,267],[349,198],[309,301],[282,270],[291,280],[348,239],[300,240],[340,230],[358,213],[308,227],[297,227],[296,228],[271,209],[310,196],[258,232],[324,277],[304,315],[394,212],[294,264],[366,218],[315,269],[307,261],[283,246],[318,256],[330,219],[244,233],[243,218],[238,226]];
 const CATP=[[157,248],[195,251],[194,243],[264,182],[197,238],[167,244],[199,249],[294,189],[161,246],[149,258],[315,190],[185,239],[220,220],[178,264],[271,189]],CATB=[[217,268],[237,249],[192,270],[211,260],[265,199],[253,257],[207,237],[290,175],[203,243],[235,281],[278,185],[274,232],[187,226],[309,165],[210,233],[305,193],[278,227],[193,239],[237,225],[209,229]];
-const KIWI=[[120,146]];
+const KIWI=[[146,252],[216,249],[160,250],[190,231],[308,225],[280,178],[171,252],[182,242],[178,254],[197,252],[342,195],[186,239],[191,234],[183,237],[184,240],[244,211],[154,263],[241,261],[182,262],[207,262],[213,256],[333,204],[184,258],[214,243],[341,245],[219,253],[356,219],[213,254],[211,240],[209,249],[221,245],[263,229]];
 const CHARS=[
-  {id:'tiggy',name:'Tiggy',kind:'kiwi',cost:0,dir:'kiwi',pre:'k',dims:KIWI,sleep:['01'],blurb:'Your sleepy kiwi'},
+  {id:'tiggy',name:'Tiggy',kind:'kiwi',cost:0,dir:'kiwi',pre:'k',dims:KIWI,sleep:['04','11','27','21'],blurb:'Your sleepy kiwi'},
   {id:'pippa',name:'Pippa',kind:'koala',cost:150,dir:'sprites',pre:'s',dims:SPR,sleep:['16','41','24','54'],blurb:'Your gentle sleepy koala'},
   {id:'biscuit',name:'Biscuit',kind:'kitten',cost:150,dir:'cats',pre:'b',dims:CATB,sleep:['08','16','17','14'],blurb:'A cuddly tabby who loves a pillow'}
 ];
@@ -910,7 +910,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 17</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 18</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
