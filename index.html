@@ -915,7 +915,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 23</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 24</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
@@ -964,6 +964,19 @@ function discover(key){
   n.found[key]=amt;
   if(amt){S.xp+=amt;n.xpEarned=(n.xpEarned||0)+amt;save('xp')}
   save('nights');return amt;
+}
+// More hidden finds: one roll per spot per day (win or lose), capped per day.
+const SPOTS={hero:[.3,1,3],'nav-stats':[.25,1,3],'nav-store':[.25,1,3],'nav-settings':[.2,1,2],'nav-home':[.15,1,2],'sleep-now':[.35,2,4],goodnight:[.4,2,5],'ck-continue':[.35,2,4],'shower-done':[.3,2,4],'pick-char':[.25,1,3],toggle:[.2,1,3],buy:[.25,2,4],preview:[.3,1,3]},SPOT_CAP=12;
+function discoverSpot(key){
+  const cfg=SPOTS[key];if(!cfg)return 0;
+  const d=ymd(new Date());
+  if(!S.inv.finds||S.inv.finds.date!==d)S.inv.finds={date:d,found:{}};
+  const f=S.inv.finds.found;if(key in f)return 0;
+  const got=Object.values(f).reduce((a,b)=>a+b,0);
+  let amt=0;
+  if(got<SPOT_CAP&&Math.random()<cfg[0])amt=Math.min(SPOT_CAP-got,cfg[1]+Math.floor(Math.random()*(cfg[2]-cfg[1]+1)));
+  f[key]=amt;if(amt)S.xp+=amt;
+  save('inv','xp');return amt;
 }
 const foundMsg=a=>`✨ You discovered ${a} point${a===1?'':'s'}!`;
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),msg.startsWith('✨')?3600:2600)}
@@ -1365,6 +1378,10 @@ const A={
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');
   if(el&&A[el.dataset.act]) A[el.dataset.act](el);
+  let key=null;
+  if(el&&A[el.dataset.act]){const a=el.dataset.act;key=a==='nav'?'nav-'+el.dataset.to:a}
+  else if(e.target.closest('body[data-view=home] .scene'))key='hero';
+  if(key){const f=discoverSpot(key);if(f)setTimeout(()=>{toast(foundMsg(f));try{render()}catch(_){}},350)}
 });
 function bind(e){
   const el=e.target.closest('[data-bind]');if(!el)return;
