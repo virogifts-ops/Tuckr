@@ -922,7 +922,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 33</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 34</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
@@ -1320,7 +1320,7 @@ const A={
   'use-recovery':()=>useRecovery(),
   'lights-back':()=>{ui.lightsFinal=false;go('home')},
   'undo-sleep':()=>{const n=getNight(currentNightDate());if(n&&n.status==='sleeping'){n.status='pending';delete n.lightsOutAt;delete n.goodnightConfirmedAt;save('nights')}ui.lightsFinal=false;go('home')},
-  'sleep-now':()=>{ensureNight(currentNightDate());ui.lightsFinal=false;go('lights')},
+  'sleep-now':()=>A['start-wind'](),
   goodnight:()=>{
     const n=ensureNight(currentNightDate());
     n.lightsOutAt=new Date().toISOString();
