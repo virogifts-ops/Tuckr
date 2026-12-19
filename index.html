@@ -561,18 +561,20 @@ const SPR=[[297,301],[286,297],[298,299],[288,301],[311,287],[291,279],[322,276]
 const CATP=[[157,248],[195,251],[194,243],[264,182],[197,238],[167,244],[199,249],[294,189],[161,246],[149,258],[315,190],[185,239],[220,220],[178,264],[271,189]],CATB=[[217,268],[237,249],[192,270],[211,260],[265,199],[253,257],[207,237],[290,175],[203,243],[235,281],[278,185],[274,232],[187,226],[309,165],[210,233],[305,193],[278,227],[193,239],[237,225],[209,229]];
 const DOGS=[[226,235],[188,242],[185,244],[250,241],[336,162],[182,245],[273,212],[226,237],[334,218],[249,259],[273,161],[195,239],[212,249],[208,247],[173,249],[312,180],[222,246],[246,239],[262,242],[357,151],[234,245],[306,240],[310,218],[211,236],[228,239],[223,246],[346,179],[216,260],[330,160],[369,192],[258,267],[240,255]];
 const BUNNY=[[204,253],[205,256],[262,257],[254,212],[258,251],[273,158],[230,245],[253,257],[243,246],[241,236],[327,173],[194,244],[303,165],[204,252],[343,182],[260,215],[169,266],[230,260],[291,257],[257,217],[284,263],[312,157],[306,231],[246,242],[299,158],[244,224],[203,245],[290,234],[325,172],[200,225],[221,246],[348,188]];
+const VICKY=[[283,324],[256,320],[328,238],[285,321],[287,327],[305,253],[326,307],[238,318],[322,296],[272,312],[306,311],[300,310],[266,320],[287,321],[365,254],[247,325],[261,311],[284,313],[262,326],[326,272],[345,295],[256,285],[333,245],[271,312],[373,256],[216,261],[296,294],[311,240],[294,326],[286,341],[324,320],[336,239],[235,302],[209,311],[288,301],[209,312],[219,262],[300,221],[233,255],[238,251],[228,274],[247,248],[360,210],[300,223],[321,213],[213,232]];
 const KIWI=[[216,249],[160,250],[190,231],[308,225],[280,178],[171,252],[182,242],[178,254],[197,252],[342,195],[186,239],[191,234],[183,237],[184,240],[244,211],[154,263],[241,261],[182,262],[207,262],[213,256],[333,204],[184,258],[214,243],[341,245],[219,253],[356,219],[213,254],[211,240],[209,249],[221,245],[263,229]];
 const CHARS=[
   {id:'tiggy',name:'Tiggy',kind:'kiwi',cost:0,dir:'kiwi',pre:'k',dims:KIWI,sleep:['03','10','26','20'],blurb:'Your sleepy kiwi'},
   {id:'pippa',name:'Pippa',kind:'koala',cost:150,dir:'sprites',pre:'s',dims:SPR,sleep:['16','41','24','54'],blurb:'Your gentle sleepy koala'},
   {id:'biscuit',name:'Biscuit',kind:'kitten',cost:150,dir:'cats',pre:'b',dims:CATB,sleep:['08','16','17','14'],blurb:'A cuddly tabby who loves a pillow'},
   {id:'buddy',name:'Buddy',kind:'puppy',cost:300,dir:'dogs',pre:'d',dims:DOGS,sleep:['05','20','30','16'],blurb:'A sleepy golden pup in a cosy scarf'},
-  {id:'kip',name:'Kip',kind:'bunny',cost:300,dir:'bunny',pre:'r',dims:BUNNY,sleep:['04','15','20','32'],blurb:'A snuggly bunny in a blue hoodie'}
+  {id:'kip',name:'Kip',kind:'bunny',cost:300,dir:'bunny',pre:'r',dims:BUNNY,sleep:['04','15','20','32'],blurb:'A snuggly bunny in a blue hoodie'},
+  {id:'vicky',name:'Vicky',kind:'girl',cost:1000,dir:'vicky',pre:'v',dims:VICKY,sleep:['06','15','23','28','32'],blurb:'Your cosy bedtime bestie'}
 ];
 const charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
 const dayNo=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
 const unlockedChars=()=>CHARS.filter(c=>S.inv.unlocked.includes(c.id));
-function todaysChar(){const u=unlockedChars(),sel=S.settings.char;if(sel&&sel!=='mix'){const c=u.find(x=>x.id===sel);if(c)return c}return sel==='mix'&&u.length?u[dayNo()%u.length]:CHARS[0]}
+function todaysChar(){if(ui.preview)return CHARS.find(x=>x.id==='vicky');const u=unlockedChars(),sel=S.settings.char;if(sel&&sel!=='mix'){const c=u.find(x=>x.id===sel);if(c)return c}return sel==='mix'&&u.length?u[dayNo()%u.length]:CHARS[0]}
 const spriteSrc=(c,i)=>`art/${c.dir}/${c.pre}${String(i+1).padStart(2,'0')}.webp`;
 const sleeper=()=>{const c=todaysChar();return {c,i:c.sleep[dayNo()%c.sleep.length]}};
 function dailyTiggy(){
@@ -589,7 +591,7 @@ function tiggy(state='happy',size=150){
 /* =========================================================
    UI state
    ========================================================= */
-const ui={view:'home',obStep:0,lightsFinal:false,result:null,ckDate:null,animate:true,bt:null};
+const ui={preview:false,view:'home',obStep:0,lightsFinal:false,result:null,ckDate:null,animate:true,bt:null};
 const icon={
   home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>',
   stats:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',
@@ -917,7 +919,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 26</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 27</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
@@ -1367,6 +1369,7 @@ const A={
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Backup downloaded');
   },
   import:()=>$('#imp').click(),
+  'close-preview':()=>closeModal(),
   'reset-ask':()=>openModal(`<div class="mcard glass"><div class="kipwrap">${tiggy('worried',100)}</div><h2>Reset everything?</h2>
     <p>Your streak, XP and history will be gone. Consider exporting first.</p>
     <button class="btn btn-red" data-act="reset-do">Yes, reset</button><button class="btn btn-glass" style="margin:0" data-act="m-close2">Cancel</button></div>`),
@@ -1433,7 +1436,7 @@ function onWake(){
   checkReturn();
   if(ui.view==='home') render();
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')onWake()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')ui.preview=false;if(document.visibilityState==='visible')onWake()});
 window.addEventListener('focus',()=>{if(!modalOpen()) checkReturn()});
 
 let tn=0;
@@ -1466,6 +1469,18 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
 housekeeping();repairStreak();
 ui.view=S.onboardingDone?'home':'onboarding';
 if(S.onboardingDone){const ck=pendingCheckin();if(ck){ui.ckDate=ck.nightDate;ui.view='checkin'}}
+// One-time preview: on the next open everyone sees Vicky with a "new character preview" pop-up, then she's gone.
+function vickyPreview(){
+  let seen=false;try{seen=!!localStorage.getItem('tukr.vickyPreview1')}catch(_){}
+  if(seen||!S.onboardingDone||S.inv.unlocked.includes('vicky'))return;
+  try{localStorage.setItem('tukr.vickyPreview1','1')}catch(_){}
+  ui.preview=true;render();
+  const v=CHARS.find(x=>x.id==='vicky');
+  setTimeout(()=>openModal(`<div class="mcard glass"><div class="kipwrap"><img src="${spriteSrc(v,0)}" alt="Vicky" style="height:150px;width:auto;filter:drop-shadow(0 8px 12px rgba(10,5,40,.45))"></div>
+    <div class="sub" style="letter-spacing:.14em;font-weight:800;margin-bottom:4px">NEW CHARACTER PREVIEW</div>
+    <h2>Meet Vicky ✨</h2><p>Reach 1000 XP to unlock her in the Store.</p>
+    <button class="btn" data-act="close-preview">Got it</button></div>`),700);
+}
 // Warm the image cache so character art is already there when you open the Store.
 function preloadArt(){
   const q=[];CHARS.forEach(c=>{q.push(spriteSrc(c,0));c.sleep.forEach(z=>q.push('art/'+c.dir+'/'+c.pre+z+'.webp'))});
@@ -1475,6 +1490,7 @@ function preloadArt(){
   next();next();
 }
 setTimeout(preloadArt,600);
+setTimeout(vickyPreview,300);
 render();
 (function(){const P=new URLSearchParams(location.search),q=P.get('open');try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
   if(q){history.replaceState(null,'',location.pathname);setTimeout(()=>{if(TK[q]&&P.get('t')&&stillRelevant(q))showTakeover(q,{title:P.get('t'),body:P.get('b')||''});else if(!showPending(q))autoTakeover()},300)}
