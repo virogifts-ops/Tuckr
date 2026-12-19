@@ -759,11 +759,11 @@ function ringHTML(done){
 }
 function vWind(){
   const n=ensureNight(currentNightDate()),done=n.checks.length;
-  return `<div class="winhead"><div class="sub">Bedtime ${S.user.bedtime}</div><div class="count" id="wd-count">--:--</div><div class="sub" id="wd-sub">until bedtime</div></div>
+  return `<button class="btn btn-indigo" data-act="ready" style="margin-bottom:12px">I'm ready for bed</button>
+  <div class="winhead"><div class="sub">Bedtime ${S.user.bedtime}</div><div class="count" id="wd-count">--:--</div><div class="sub" id="wd-sub">until bedtime</div></div>
   <div class="ringrow glass card" style="padding:14px"><div class="ring" id="ring">${ringHTML(done)}</div><div><b style="font-size:18px;font-weight:900">Wind-down checklist</b><div class="sub">Tick them off. Tiggy's watching.</div></div></div>
   ${CHECKS.map((c,i)=>`<button class="check ${n.checks.includes(i)?'on':''}" data-act="check" data-i="${i}"><span class="em">${c[0]}</span><span class="lbl" style="flex:1">${c[1]}</span><span class="box">✓</span></button>`).join('')}
   <div class="breathe"><div class="orb"></div><div id="breath-txt">breathe in…</div></div>
-  <button class="btn btn-indigo" data-act="ready">I'm ready for bed</button>
   <button class="link" data-act="nav" data-to="home">Back</button>`;
 }
 function updateWindCount(){
@@ -922,7 +922,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 34</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 35</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
