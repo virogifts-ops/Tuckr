@@ -919,7 +919,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 30</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 31</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
@@ -1476,7 +1476,7 @@ function vickyPreview(){
   try{localStorage.setItem('tukr.vickyPreview1','1')}catch(_){}
   ui.preview=true;render();
   const v=CHARS.find(x=>x.id==='vicky');
-  setTimeout(()=>openModal(`<div class="mcard glass"><div class="kipwrap"><img src="${spriteSrc(v,0)}" alt="Vicky" style="height:150px;width:auto;filter:drop-shadow(0 8px 12px rgba(10,5,40,.45))"></div>
+  setTimeout(()=>openModal(`<div class="mcard glass"><div class="kipwrap"><img src="${spriteSrc(v,0)}" alt="Vicky" style="height:150px;width:auto;filter:drop-shadow(0 8px 12px rgba(10,5,40,.45))" onerror="if(!this.dataset.r){this.dataset.r=1;var t=this;setTimeout(function(){t.src='art/vicky/v01.webp?r='+Date.now()},1200)}else{this.onerror=null;this.src='art/kiwi/k01.webp'}"></div>
     <div class="sub" style="letter-spacing:.14em;font-weight:800;margin-bottom:4px">NEW CHARACTER PREVIEW</div>
     <h2>Meet Vicky ✨</h2><p>Reach 1000 XP to unlock her in the Store.</p>
     <button class="btn" data-act="close-preview">Got it</button></div>`),700);
