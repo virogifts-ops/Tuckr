@@ -874,7 +874,7 @@ function vStore(){
   const chars=CHARS.map(c=>{
     const own=S.inv.unlocked.includes(c.id),on=sel===c.id||(!S.settings.char&&c.id==='tiggy');
     const b=own?`<button class="btn sm ${on?'off':''}" data-act="pick-char" data-id="${c.id}">${on?'Selected ✓':'Select'}</button>`:buy(c.id,c.cost,false);
-    return `<div class="glass card char"><img src="${spriteSrc(c,0)}" alt="${c.name}" ${own?'':'class="locked"'}><div class="sd"><b>${c.name}</b><div class="sub">${c.blurb}</div></div>${b}</div>`;
+    return `<div class="glass card char"><img src="${spriteSrc(c,0)}" alt="${c.name}" width="64" height="64" decoding="async" ${own?'':'class="locked"'}><div class="sd"><b>${c.name}</b><div class="sub">${c.blurb}</div></div>${b}</div>`;
   }).join('');
   const mix=u.length>1?`<div class="glass card store-row"><div class="si">🔀</div><div class="sd"><b>Mix it up</b><div class="sub">A different friend each day</div></div><button class="btn sm ${sel==='mix'?'off':''}" data-act="pick-char" data-id="mix">${sel==='mix'?'On ✓':'Use'}</button></div>`:'';
   const rec=canRecover()?`<div class="sub" style="margin-top:6px">You lost a ${st.lost.v}-night streak. You can win it back.</div>`:'';
@@ -915,7 +915,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 24</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 25</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
@@ -1464,6 +1464,15 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
 housekeeping();repairStreak();
 ui.view=S.onboardingDone?'home':'onboarding';
 if(S.onboardingDone){const ck=pendingCheckin();if(ck){ui.ckDate=ck.nightDate;ui.view='checkin'}}
+// Warm the image cache so character art is already there when you open the Store.
+function preloadArt(){
+  const q=[];CHARS.forEach(c=>{q.push(spriteSrc(c,0));c.sleep.forEach(z=>q.push('art/'+c.dir+'/'+c.pre+z+'.webp'))});
+  CHARS.forEach(c=>{if(S.inv.unlocked.includes(c.id))for(let i=1;i<c.dims.length;i++)q.push(spriteSrc(c,i))});
+  const keep=window.__art=window.__art||[];let i=0;
+  const next=()=>{if(i>=q.length)return;const im=new Image();im.decoding='async';im.onload=im.onerror=()=>setTimeout(next,40);im.src=q[i++];keep.push(im)};
+  next();next();
+}
+setTimeout(preloadArt,600);
 render();
 (function(){const P=new URLSearchParams(location.search),q=P.get('open');try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
   if(q){history.replaceState(null,'',location.pathname);setTimeout(()=>{if(TK[q]&&P.get('t')&&stillRelevant(q))showTakeover(q,{title:P.get('t'),body:P.get('b')||''});else if(!showPending(q))autoTakeover()},300)}
