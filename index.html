@@ -1304,7 +1304,13 @@ const A={
     const n=ensureNight(currentNightDate());
     n.lightsOutAt=new Date().toISOString();
     if(n.status!=='missed') n.status='sleeping';
-    save('nights');ui.lightsFinal=true;ui.animate=true;render();
+    save('nights');
+    // Goodnight is the explicit commitment point. An earlier Bedtime tap does
+    // not change notification state; only this action suppresses tonight's
+    // remaining bedtime reminders and closes any already displayed ones.
+    if(S.settings.pushOn){clearTimeout(syncT);pushSync();}
+    ['wind','bed','late'].forEach(k=>closePushNotes(k));
+    ui.lightsFinal=true;ui.animate=true;render();
     try{window.close()}catch(e){}
   },
   'to-checkin':()=>{const n=pendingCheckin();if(!n)return render();ui.ckDate=n.nightDate;ui.result=null;go('checkin')},
