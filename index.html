@@ -574,12 +574,15 @@ const CHARS=[
 const charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
 const dayNo=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
 const unlockedChars=()=>CHARS.filter(c=>S.inv.unlocked.includes(c.id));
-function todaysChar(){if(ui.preview)return CHARS.find(x=>x.id==='vicky');const u=unlockedChars(),sel=S.settings.char;if(sel&&sel!=='mix'){const c=u.find(x=>x.id===sel);if(c)return c}return sel==='mix'&&u.length?u[dayNo()%u.length]:CHARS[0]}
+// "Mix it up" advances every time the app is opened (cold start, or coming back after a short break).
+let openNo=0;try{openNo=(parseInt(localStorage.getItem('tukr.opens')||'0',10)||0)+1;localStorage.setItem('tukr.opens',String(openNo))}catch(_){}
+let hiddenAt=0;
+function todaysChar(){if(ui.preview)return CHARS.find(x=>x.id==='vicky');const u=unlockedChars(),sel=S.settings.char;if(sel&&sel!=='mix'){const c=u.find(x=>x.id===sel);if(c)return c}return sel==='mix'&&u.length?u[openNo%u.length]:CHARS[0]}
 const spriteSrc=(c,i)=>`art/${c.dir}/${c.pre}${String(i+1).padStart(2,'0')}.webp`;
 const sleeper=()=>{const c=todaysChar();return {c,i:c.sleep[dayNo()%c.sleep.length]}};
 function dailyTiggy(){
   const c=todaysChar();
-  const n=c.dims.length,i=((dayNo()*17)%n+n)%n,[w,h]=c.dims[i],k=Math.min(0.56,(sceneH()-30)/h);
+  const n=c.dims.length,i=(((dayNo()*17+openNo*7)%n)+n)%n,[w,h]=c.dims[i],k=Math.min(0.56,(sceneH()-30)/h);
   return `<img class="tg-daily" src="${spriteSrc(c,i)}" width="${Math.round(w*k)}" height="${Math.round(h*k)}" style="height:min(${Math.round(h*0.56)}px,calc(var(--sh,150px) - 30px));width:auto" alt="${c.name}" decoding="async" onerror="this.onerror=null;this.outerHTML=tiggy('happy',125)">`;
 }
 const sceneH=()=>Math.max(140,Math.min(236,(window.innerHeight||800)-560));
@@ -919,7 +922,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 32</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 33</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
@@ -1436,7 +1439,7 @@ function onWake(){
   checkReturn();
   if(ui.view==='home') render();
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')ui.preview=false;if(document.visibilityState==='visible')onWake()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){ui.preview=false;hiddenAt=Date.now()}if(document.visibilityState==='visible'){if(hiddenAt&&Date.now()-hiddenAt>15000&&S.settings.char==='mix'){openNo++;try{localStorage.setItem('tukr.opens',String(openNo))}catch(_){}try{if(!modalOpen()&&ui.view==='home')render()}catch(_){}}hiddenAt=0;onWake()}});
 window.addEventListener('focus',()=>{if(!modalOpen()) checkReturn()});
 
 let tn=0;
