@@ -1065,7 +1065,7 @@ function stillRelevant(kind){
   if(kind==='test') return true;
   if(kind==='morning') return !!pendingCheckin();
   const n=getNight(currentNightDate());
-  return !(n&&['sleeping','success','rest'].includes(n.status));
+  return !(n&&(n.goodnightConfirmedAt||['sleeping','success','rest'].includes(n.status)));
 }
 function showTakeover(kind,msg){
   if(!S.onboardingDone||!TK[kind]) return;
@@ -1107,7 +1107,7 @@ const u8=b=>{b=b.replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';ret
 const pushSupported=()=>!!PUSH_API&&!PUSH_API.includes('__PUSH')&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 function pid(){let i=localStorage.getItem('tukr.pid');if(!i){i=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2));localStorage.setItem('tukr.pid',i)}return i}
 function schedPayload(){
-  const nights={};S.nights.slice().sort((a,b)=>a.nightDate<b.nightDate?-1:1).slice(-6).forEach(n=>nights[n.nightDate]=n.status==='rest'?'missed':n.status);
+  const nights={};S.nights.slice().sort((a,b)=>a.nightDate<b.nightDate?-1:1).slice(-6).forEach(n=>nights[n.nightDate]=n.goodnightConfirmedAt?'sleeping':(n.status==='rest'?'missed':n.status));
   return {tz:Intl.DateTimeFormat().resolvedOptions().timeZone,bed:S.user.bedtime,wake:S.user.waketime,lead:S.settings.windDownMinutes,
     shower:S.user.showerTime||'08:00',showerOn:S.settings.showerReminder!==false,name:S.user.name.trim(),streak:S.streak.current,on:S.settings.notifications!==false,nights};
 }
@@ -1167,7 +1167,7 @@ let autoShown={};try{autoShown=JSON.parse(localStorage.getItem('tukr.auto')||'{}
 function autoTakeover(){
   if(!S.onboardingDone||S.settings.bigPopup===false||modalOpen()||$('#takeover').classList.contains('open')) return false;
   const now=new Date(),ds=currentNightDate(now),n=getNight(ds);
-  if(n&&['sleeping','success','rest'].includes(n.status)) return false;
+  if(n&&(n.goodnightConfirmedAt||['sleeping','success','rest'].includes(n.status))) return false;
   if(pendingCheckin(now)) return false;
   const bm=bedMoment(ds),ws=windStart(ds);
   const kind=now>=new Date(bm.getTime()+15*60000)?'late':now>=bm?'bed':now>=ws?'wind':null;
@@ -1181,7 +1181,7 @@ function notifTick(){
   const now=new Date(),ds=currentNightDate(now),n=getNight(ds);
   const jobs=[];
   if(S.settings.showerReminder!==false){const at=new Date(now),p=String(S.user.showerTime||'08:00').split(':').map(Number);at.setHours(p[0]||0,p[1]||0,0,0);jobs.push([ymd(now)+'s',at,'shower'])}
-  if(!(n&&['sleeping','success','rest'].includes(n.status))){
+  if(!(n&&(n.goodnightConfirmedAt||['sleeping','success','rest'].includes(n.status)))){
     jobs.push([ds+'w',windStart(ds),'wind'],[ds+'b',bedMoment(ds),'bed'],[ds+'l',new Date(bedMoment(ds).getTime()+15*60000),'late']);
   }
   for(const [key,t,kind] of jobs){
@@ -1224,6 +1224,7 @@ function missedModal(msg){
     <button class="btn btn-glass" style="margin:0" data-act="m-close">Close</button></div>`);
 }
 function strictMiss(n){
+  delete n.goodnightConfirmedAt;
   if(isRest(n.nightDate)){n.status='rest';n.skipMorning=true;save('nights');return {rest:true}}
   const st=S.streak;n.status='missed';n.skipMorning=true;
   if(st.freezes>0&&st.current>0){st.freezes--;st.lastSuccessNight=n.nightDate;n.freezeUsed=true;save('streak','nights');return {freezeUsed:true}}
@@ -1298,11 +1299,12 @@ const A={
   'pick-char':el=>{S.settings.char=el.dataset.id;save('settings');toast(el.dataset.id==='mix'?'A new friend every day 🔀':charById(el.dataset.id).name+' is on duty 🐾');render()},
   'use-recovery':()=>useRecovery(),
   'lights-back':()=>{ui.lightsFinal=false;go('home')},
-  'undo-sleep':()=>{const n=getNight(currentNightDate());if(n&&n.status==='sleeping'){n.status='pending';delete n.lightsOutAt;save('nights')}ui.lightsFinal=false;go('home')},
+  'undo-sleep':()=>{const n=getNight(currentNightDate());if(n&&n.status==='sleeping'){n.status='pending';delete n.lightsOutAt;delete n.goodnightConfirmedAt;save('nights')}ui.lightsFinal=false;go('home')},
   'sleep-now':()=>{ensureNight(currentNightDate());ui.lightsFinal=false;go('lights')},
   goodnight:()=>{
     const n=ensureNight(currentNightDate());
     n.lightsOutAt=new Date().toISOString();
+    n.goodnightConfirmedAt=n.lightsOutAt;
     if(n.status!=='missed') n.status='sleeping';
     save('nights');
     // Goodnight is the explicit commitment point. An earlier Bedtime tap does
