@@ -911,7 +911,7 @@ async function adminRequest(path,body){
 }
 async function adminLoadStats(){
   try{adminStats=await adminRequest('/admin/stats');if(ui.view==='admin')render()}
-  catch(e){adminStats=null;if(ui.view==='admin')toast(e.message)}
+  catch(e){adminStats=null;if(ui.view==='admin'){if(!adminToken())render();else toast(e.message)}}
 }
 function vAdmin(){
   if(!adminToken()) return `<div class="top"><button class="link" data-act="admin-back">‹ Settings</button><h2 style="font-size:28px">Admin</h2></div>
