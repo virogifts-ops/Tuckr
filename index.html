@@ -919,7 +919,7 @@ function vAdmin(){
     <label class="f">Admin password<input type="password" data-admin-password autocomplete="current-password" placeholder="Enter admin password" style="font-size:17px;min-height:50px"></label>
     <button class="btn" data-act="admin-login">Sign in</button></div>`;
   const count=adminStats?.devices;
-  return `<div class="top"><button class="link" data-act="admin-logout">Sign out</button><h2 style="font-size:28px">Broadcast</h2></div>
+  return `<div class="top" style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px"><button class="link" style="width:auto;text-align:left;padding:10px 0" data-act="admin-back">‹ Settings</button><h2 style="font-size:26px">Broadcast</h2><button class="link" style="width:auto;text-align:right;padding:10px 0" data-act="admin-logout">Sign out</button></div>
     <div class="glass card"><div class="row"><div><b>Registered devices</b><small>Devices with Tuckr push notifications enabled</small></div><strong style="font-size:25px">${count==null?'…':count}</strong></div>
     <button class="btn btn-glass" style="margin:4px 0 0" data-act="admin-refresh">Refresh count</button></div>
     <div class="glass card"><h3 class="sec">New notification</h3>
