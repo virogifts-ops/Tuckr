@@ -895,6 +895,61 @@ function vStore(){
   <div class="glass card"><div class="inv"><div><b>${st.freezes}</b><span>❄️ Freezes</span><small>Used automatically</small></div><div><b>${S.inv.recovery||0}</b><span>🛟 Recoveries</span>${(S.inv.recovery||0)>0?`<button class="btn sm ${canRecover()?'':'off'}" data-act="use-recovery" style="margin-top:6px">Use now</button>`:'<small>None yet</small>'}</div><div><b>${u.length}</b><span>🐾 Characters</span><small>of ${CHARS.length}</small></div></div>${rec}</div>
   <p class="sub" style="margin:10px 4px 0">Earn XP by sleeping on time (+10), showering (+10) and hitting weekly streaks (+20). Spending XP never lowers your level.</p>`;
 }
+
+/* ---------- Admin broadcasts ---------- */
+const ADMIN_TOKEN_KEY='tukr.adminToken';
+let adminStats=null,adminDraft=null;
+const adminToken=()=>{try{return localStorage.getItem(ADMIN_TOKEN_KEY)||''}catch(e){return ''}};
+async function adminRequest(path,body){
+  const headers={'Content-Type':'application/json'};
+  if(adminToken()) headers.Authorization='Bearer '+adminToken();
+  const r=await fetch(PUSH_API+path,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({error:'Invalid server response'}));
+  if(r.status===401){localStorage.removeItem(ADMIN_TOKEN_KEY);adminStats=null}
+  if(!r.ok) throw new Error(j.error||('Server returned '+r.status));
+  return j;
+}
+async function adminLoadStats(){
+  try{adminStats=await adminRequest('/admin/stats');if(ui.view==='admin')render()}
+  catch(e){adminStats=null;if(ui.view==='admin')toast(e.message)}
+}
+function vAdmin(){
+  if(!adminToken()) return `<div class="top"><button class="link" data-act="admin-back">‹ Settings</button><h2 style="font-size:28px">Admin</h2></div>
+    <div class="glass card"><div class="kipwrap">${tiggy('happy',90)}</div><h3 class="sec">Admin access</h3><p class="sub">Sign in to send a push notification to Tuckr devices.</p>
+    <label class="f">Admin password<input type="password" data-admin-password autocomplete="current-password" placeholder="Enter admin password" style="font-size:17px;min-height:50px"></label>
+    <button class="btn" data-act="admin-login">Sign in</button></div>`;
+  const count=adminStats?.devices;
+  return `<div class="top"><button class="link" data-act="admin-logout">Sign out</button><h2 style="font-size:28px">Broadcast</h2></div>
+    <div class="glass card"><div class="row"><div><b>Registered devices</b><small>Devices with Tuckr push notifications enabled</small></div><strong style="font-size:25px">${count==null?'…':count}</strong></div>
+    <button class="btn btn-glass" style="margin:4px 0 0" data-act="admin-refresh">Refresh count</button></div>
+    <div class="glass card"><h3 class="sec">New notification</h3>
+    <label class="f">Title<input type="text" data-admin-title maxlength="80" value="James says" placeholder="Notification title"></label>
+    <label class="f">Message<textarea data-admin-body maxlength="240" rows="3" placeholder="Write your message">collect your points and go to bed 😉</textarea></label>
+    <p class="sub">This will be sent to every registered device with push notifications enabled.</p>
+    <button class="btn" data-act="admin-preview">Preview broadcast</button></div>
+    <div class="center sub" style="margin-top:8px">Admin access · Tuckr</div>`;
+}
+async function adminLogin(){
+  const el=document.querySelector('[data-admin-password]'),password=el?.value||'';
+  if(!password)return toast('Enter the admin password');
+  try{const r=await fetch(PUSH_API+'/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});const j=await r.json();
+    if(!r.ok)throw new Error(j.error||'Sign-in failed');
+    localStorage.setItem(ADMIN_TOKEN_KEY,j.token);adminStats=null;toast('Signed in');await adminLoadStats();render();
+  }catch(e){toast(e.message||"Couldn't sign in")}
+}
+function adminPreview(){
+  const title=document.querySelector('[data-admin-title]')?.value.trim()||'';
+  const body=document.querySelector('[data-admin-body]')?.value.trim()||'';
+  if(!title||!body)return toast('Add both a title and message');
+  adminDraft={title,body};
+  openModal(`<div class="mcard glass"><h2>Preview notification</h2><div class="glass card" style="text-align:left"><b>${esc(title)}</b><p style="margin:8px 0 0">${esc(body)}</p></div><p class="sub">Send this to all registered Tuckr devices?</p><button class="btn" data-act="admin-send-confirm">Send to everyone</button><button class="btn btn-glass" style="margin:0" data-act="m-close2">Cancel</button></div>`);
+}
+async function adminSend(){
+  if(!adminDraft)return;
+  try{const r=await adminRequest('/admin/broadcast',adminDraft);closeModal();toast(`Sent to ${r.delivered} of ${r.total} devices${r.failed?' · '+r.failed+' failed':''}`);adminDraft=null;adminStats={devices:r.total};render()}
+  catch(e){closeModal();toast(e.message||'Broadcast failed')}
+}
+
 function vSettings(){
   const u=S.user,s=S.settings;
   const sw=(k,v)=>`<button class="switch ${v?'on':''}" role="switch" aria-checked="${!!v}" data-act="toggle" data-key="${k}"></button>`;
@@ -929,6 +984,7 @@ function vSettings(){
     <button class="btn btn-glass" style="margin:10px 0" data-act="export">Export JSON</button>
     <button class="btn btn-glass" style="margin:0 0 10px" data-act="import">Import JSON</button>
     <button class="btn btn-red" style="margin:0" data-act="reset-ask">Reset all data</button></div>
+  <div class="glass card"><button class="btn btn-glass" style="margin:0" data-act="admin-open">Admin broadcasts</button></div>
   <div class="center sub" style="margin-top:8px">Tuckr · sign off, sleep on time</div>`;
 }
 
@@ -937,7 +993,7 @@ function vSettings(){
    ========================================================= */
 function render(){
   document.body.dataset.view=ui.view;
-  const views={onboarding:vOnboarding,home:vHome,stats:vStats,store:vStore,settings:vSettings,wind:vWind,lights:vLights,checkin:vCheckin};
+  const views={onboarding:vOnboarding,home:vHome,stats:vStats,store:vStore,settings:vSettings,admin:vAdmin,wind:vWind,lights:vLights,checkin:vCheckin};
   const showNav=['home','stats','store','settings'].includes(ui.view);
   $('#app').innerHTML=`<div class="view ${ui.animate?'enter':''}">${views[ui.view]()}</div>${showNav?nav():''}`;
   ui.animate=false;
@@ -949,6 +1005,7 @@ function render(){
     ui.bt=setInterval(()=>{inhale=!inhale;if(el)el.textContent=inhale?'breathe in…':'breathe out…'},4000);
   }
   if(ui.view==='checkin'&&ui.result&&ui.result.ok) confetti();
+  if(ui.view==='admin'&&adminToken()&&!adminStats) setTimeout(adminLoadStats,0);
 }
 
 function go(v){if(v==='lights'||v==='wind')ui.nightDs=currentNightDate();ui.view=v;ui.animate=true;window.scrollTo(0,0);render()}
@@ -1352,6 +1409,13 @@ const A={
   'm-restart':()=>{closeModal();A['start-wind']()},
   'm-close':()=>{closeModal();go('home')},
   'push-test':()=>pushTest(),
+  'admin-open':()=>{adminStats=null;go('admin')},
+  'admin-back':()=>go('settings'),
+  'admin-login':()=>adminLogin(),
+  'admin-refresh':()=>{adminStats=null;adminLoadStats()},
+  'admin-preview':()=>adminPreview(),
+  'admin-send-confirm':()=>adminSend(),
+  'admin-logout':()=>{localStorage.removeItem(ADMIN_TOKEN_KEY);adminStats=null;adminDraft=null;go('admin')},
   toggle:async el=>{
     const key=el.dataset.key.split('.')[1];
     if(key==='pushOn'){
