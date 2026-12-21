@@ -202,7 +202,7 @@ async function api(req,env){
  if(url.pathname==='/sync'){
   if(!goodSub(b.sub))return json({error:'bad subscription'},400);
   const s=clean(b.sched||{}),events=makeEvents(s),sub={endpoint:b.sub.endpoint,keys:{p256dh:b.sub.keys.p256dh,auth:b.sub.keys.auth}};
-  await env.DB.prepare('INSERT INTO devices(id,subscription_json,schedule_json,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET subscription_json=excluded.subscription_json,schedule_json=excluded.schedule_json,updated_at=excluded.updated_at').bind(b.id,JSON.stringify(sub),JSON.stringify(s),Date.now()).run();
+  await env.DB.prepare('INSERT INTO devices(id,subscription_json,schedule_json,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET subscription_json=excluded.subscription_json,schedule_json=excluded.schedule_json,updated_at=excluded.updated_at WHERE devices.subscription_json!=excluded.subscription_json OR devices.schedule_json!=excluded.schedule_json').bind(b.id,JSON.stringify(sub),JSON.stringify(s),Date.now()).run();
   const stmts=[];
   if(events.length){const marks=events.map(()=>'?').join(',');stmts.push(env.DB.prepare('DELETE FROM events WHERE device_id=? AND event_id NOT IN ('+marks+')').bind(b.id,...events.map(e=>e.id)))}
   else stmts.push(env.DB.prepare('DELETE FROM events WHERE device_id=?').bind(b.id));
@@ -227,20 +227,8 @@ export default{
  fetch:(req,env)=>api(req,env).catch(e=>json({error:String(e?.message||e)},500)),
  async scheduled(_evt,env){
   const now=Date.now();
-  // Rebuild the next reminders from every saved schedule on every cron tick.
-  // This repairs missed /sync calls and keeps the durable queue self-healing.
-  const devices=await env.DB.prepare('SELECT id,schedule_json FROM devices').all();
-  for(const d of devices.results||[]){
-   try{
-    const s=JSON.parse(d.schedule_json||'{}'),events=makeEvents(s,now),stmts=[];
-    if(events.length){
-     const marks=events.map(()=>'?').join(',');
-     stmts.push(env.DB.prepare('DELETE FROM events WHERE device_id=? AND event_id NOT IN ('+marks+')').bind(d.id,...events.map(e=>e.id)));
-    }else stmts.push(env.DB.prepare("DELETE FROM events WHERE device_id=? AND status!='sent' AND status!='failed'").bind(d.id));
-    for(const e of events)stmts.push(env.DB.prepare("INSERT INTO events(device_id,event_id,title,body,kind,due_at,status,attempts,next_attempt_at) VALUES(?,?,?,?,?,?,'pending',0,?) ON CONFLICT(device_id,event_id) DO UPDATE SET title=excluded.title,body=excluded.body,kind=excluded.kind,status=CASE WHEN events.status IN ('sent','sending') THEN events.status WHEN events.title!=excluded.title OR events.body!=excluded.body OR events.due_at!=excluded.due_at THEN 'pending' ELSE events.status END,attempts=CASE WHEN events.status IN ('sent','sending') THEN events.attempts WHEN events.title!=excluded.title OR events.body!=excluded.body OR events.due_at!=excluded.due_at THEN 0 ELSE events.attempts END,next_attempt_at=CASE WHEN events.status IN ('sent','sending') THEN events.next_attempt_at WHEN events.title!=excluded.title OR events.body!=excluded.body OR events.due_at!=excluded.due_at THEN excluded.next_attempt_at ELSE events.next_attempt_at END").bind(d.id,e.id,e.title,e.body,e.kind,Math.round(e.due),now));
-    await env.DB.batch(stmts);
-   }catch(err){console.error('Tuckr schedule rebuild failed',d.id,String(err?.message||err))}
-  }
+  // Do not rebuild every user's queue on every cron tick. /sync maintains
+  // queue entries when a user's schedule changes; cron only delivers due work.
   const due=await env.DB.prepare("SELECT device_id,event_id,title,body,kind,attempts FROM events WHERE status='pending' AND due_at<=? AND next_attempt_at<=? AND attempts<5 ORDER BY due_at LIMIT 100").bind(now,now).all();
   for(const e of due.results||[])await tick(env,e);
  }
