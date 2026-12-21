@@ -632,8 +632,10 @@ function model(now=new Date()){
   return {p:'late',...base};
 }
 
+// On-time reward: 30 XP, +5 for every 3 nights of streak, capped at 80.
+const sleepXP=streak=>Math.min(80,30+5*Math.floor((Math.max(1,streak)-1)/3));
 function applySuccess(n,now=new Date()){
-  const st=S.streak,res={ok:true,xp:10,leveled:false,freezeEarned:false};
+  const st=S.streak,res={ok:true,xp:30,leveled:false,freezeEarned:false};
   const before=levelOf(S.xp);
   if(st.lastSuccessNight){
     const gap=Math.round((parseYmd(n.nightDate)-parseYmd(st.lastSuccessNight))/864e5);
@@ -641,6 +643,7 @@ function applySuccess(n,now=new Date()){
     if(broke){if(st.current>=2)st.lost={v:st.current,at:Date.now(),night:st.lastSuccessNight};st.current=0}
   }
   st.current++; st.best=Math.max(st.best,st.current); st.lastSuccessNight=n.nightDate;
+  res.xp=sleepXP(st.current);
   if(st.current%7===0){res.xp+=20;if(st.freezes<2){st.freezes++;res.freezeEarned=true}}
   n.status='success';n.checkedInAt=now.toISOString();n.xpEarned=(n.xpEarned||0)+res.xp;
   S.xp+=res.xp; res.leveled=levelOf(S.xp)>before; res.streak=st.current;
@@ -893,7 +896,7 @@ function vStore(){
   ${chars}${mix}
   <h3 class="sec" style="margin:14px 4px 10px">Inventory</h3>
   <div class="glass card"><div class="inv"><div><b>${st.freezes}</b><span>❄️ Freezes</span><small>Used automatically</small></div><div><b>${S.inv.recovery||0}</b><span>🛟 Recoveries</span>${(S.inv.recovery||0)>0?`<button class="btn sm ${canRecover()?'':'off'}" data-act="use-recovery" style="margin-top:6px">Use now</button>`:'<small>None yet</small>'}</div><div><b>${u.length}</b><span>🐾 Characters</span><small>of ${CHARS.length}</small></div></div>${rec}</div>
-  <p class="sub" style="margin:10px 4px 0">Earn XP by sleeping on time (+10), showering (+10) and hitting weekly streaks (+20). Spending XP never lowers your level.</p>`;
+  <p class="sub" style="margin:10px 4px 0">Earn XP by sleeping on time (30+, rising 5 for every 3 nights of streak), showering (+10) and hitting weekly streaks (+20). Spending XP never lowers your level.</p>`;
 }
 
 /* ---------- Admin broadcasts ---------- */
@@ -977,7 +980,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 35</p>
+    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 36</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
