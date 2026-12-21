@@ -227,8 +227,19 @@ export default{
  fetch:(req,env)=>api(req,env).catch(e=>json({error:String(e?.message||e)},500)),
  async scheduled(_evt,env){
   const now=Date.now();
-  // Do not rebuild every user's queue on every cron tick. /sync maintains
-  // queue entries when a user's schedule changes; cron only delivers due work.
+  // Keep the rolling three-day queue topped up without rewriting existing rows.
+  // INSERT OR IGNORE makes each event a one-time D1 write, not a write every minute.
+  const devices=await env.DB.prepare('SELECT id,schedule_json FROM devices').all();
+  let inserts=[];
+  for(const d of devices.results||[]){
+   let schedule;try{schedule=JSON.parse(d.schedule_json||'{}')}catch{continue}
+   for(const e of makeEvents(schedule,now)){
+    inserts.push(env.DB.prepare("INSERT OR IGNORE INTO events(device_id,event_id,title,body,kind,due_at,status,attempts,next_attempt_at) VALUES(?,?,?,?,?,?,'pending',0,?)").bind(d.id,e.id,e.title,e.body,e.kind,Math.round(e.due),now));
+   }
+  }
+  for(let i=0;i<inserts.length;i+=100)await env.DB.batch(inserts.slice(i,i+100));
+  // Discard expired events; this only writes rows once when they age out.
+  await env.DB.prepare("DELETE FROM events WHERE due_at<?").bind(now-15*MIN).run();
   const due=await env.DB.prepare("SELECT device_id,event_id,title,body,kind,attempts FROM events WHERE status='pending' AND due_at<=? AND next_attempt_at<=? AND attempts<5 ORDER BY due_at LIMIT 100").bind(now,now).all();
   for(const e of due.results||[])await tick(env,e);
  }
