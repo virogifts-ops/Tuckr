@@ -149,7 +149,7 @@ export function dueJobs(s, nowN, fired) {
 }
 
 /* D1-backed queue. Keeps the existing Tuckr /sync contract. */
-const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
+const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization'};
 const json=(o,status=200)=>new Response(JSON.stringify(o),{status,headers:{'Content-Type':'application/json',...cors}});
 const ALLOWED=/(^|\.)fcm\.googleapis\.com$|(^|\.)push\.services\.mozilla\.com$|(^|\.)web\.push\.apple\.com$/i;
 const goodId=id=>typeof id==='string'&&/^[A-Za-z0-9-]{8,64}$/.test(id);
@@ -191,8 +191,68 @@ function makeEvents(s,now=Date.now()){
  }
  return out;
 }
+
+/* ---------- Admin broadcast authentication ---------- */
+const ADMIN_TOKEN_TTL=12*60*60;
+const tokenBytes=async(secret,data)=>new Uint8Array(await crypto.subtle.sign('HMAC',await crypto.subtle.importKey('raw',enc(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']),enc(data)));
+const constantTimeEqual=(a,b)=>{a=enc(String(a));b=enc(String(b));let d=a.length^b.length;for(let i=0;i<Math.max(a.length,b.length);i++)d|=(a[i]||0)^(b[i]||0);return d===0};
+async function makeAdminToken(secret){
+ const payload=b64uEnc(enc(JSON.stringify({exp:Math.floor(Date.now()/1000)+ADMIN_TOKEN_TTL,scope:'broadcast'})));
+ return payload+'.'+b64uEnc(await tokenBytes(secret,payload));
+}
+async function validAdmin(req,env){
+ const secret=env.ADMIN_PASSWORD;if(!secret)return false;
+ const value=(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'');
+ const parts=value.split('.');if(parts.length!==2)return false;
+ try{
+  const payload=JSON.parse(new TextDecoder().decode(b64uDec(parts[0])));
+  if(payload.scope!=='broadcast'||!Number.isFinite(payload.exp)||payload.exp<Math.floor(Date.now()/1000))return false;
+  return constantTimeEqual(b64uEnc(await tokenBytes(secret,parts[0])),parts[1]);
+ }catch{return false}
+}
+
 async function api(req,env){
  const url=new URL(req.url);if(req.method==='OPTIONS')return new Response(null,{headers:cors});
+ if(url.pathname==='/admin/login'&&req.method==='POST'){
+  if(!env.ADMIN_PASSWORD)return json({error:'Admin sign-in is not configured'},503);
+  let input;try{input=await req.json()}catch{return json({error:'bad json'},400)}
+  if(typeof input.password!=='string'||!constantTimeEqual(input.password,env.ADMIN_PASSWORD))return json({error:'Incorrect password'},401);
+  return json({ok:true,token:await makeAdminToken(env.ADMIN_PASSWORD)});
+ }
+ if(url.pathname==='/admin/stats'&&req.method==='GET'){
+  if(!await validAdmin(req,env))return json({error:'Admin session expired. Please sign in again.'},401);
+  const row=await env.DB.prepare('SELECT COUNT(*) AS devices FROM devices').first();
+  return json({devices:Number(row?.devices||0)});
+ }
+ if(url.pathname==='/admin/broadcast'&&req.method==='POST'){
+  if(!await validAdmin(req,env))return json({error:'Admin session expired. Please sign in again.'},401);
+  let input;try{input=await req.json()}catch{return json({error:'bad json'},400)}
+  const title=typeof input.title==='string'?input.title.trim().slice(0,80):'';
+  const body=typeof input.body==='string'?input.body.trim().slice(0,240):'';
+  if(!title||!body)return json({error:'Add both a title and message'},400);
+  const rows=await env.DB.prepare('SELECT id,subscription_json FROM devices ORDER BY updated_at DESC').all();
+  const devices=rows.results||[];let delivered=0,failed=0,stale=0;
+  const tag='tuckr-broadcast-'+Date.now();
+  for(let i=0;i<devices.length;i+=8){
+   const batch=devices.slice(i,i+8);
+   const results=await Promise.all(batch.map(async d=>{
+    try{
+     const sub=JSON.parse(d.subscription_json);
+     if(!goodSub(sub))throw new Error('Invalid subscription');
+     const status=await sendPush(env,sub,{kind:'broadcast',title,body,tag});
+     if(status>=200&&status<300)return {id:d.id,ok:true};
+     if(status===404||status===410)return {id:d.id,stale:true};
+     return {id:d.id,ok:false};
+    }catch{return {id:d.id,ok:false}}
+   }));
+   for(const r of results){
+    if(r.ok)delivered++;
+    else if(r.stale){stale++;await env.DB.batch([env.DB.prepare('DELETE FROM events WHERE device_id=?').bind(r.id),env.DB.prepare('DELETE FROM devices WHERE id=?').bind(r.id)])}
+    else failed++;
+   }
+  }
+  return json({ok:failed===0,total:devices.length,delivered,failed,stale});
+ }
  if(req.method==='GET'&&url.pathname==='/vapid')return json({key:(await getVapid(env)).pub});
  if(req.method==='GET'&&url.pathname==='/health'){const d=await env.DB.prepare('SELECT COUNT(*) n FROM devices').first(),q=await env.DB.prepare("SELECT COUNT(*) n FROM events WHERE status='pending'").first();return json({ok:true,devices:d.n,queued:q.n})}
  if(req.method==='GET')return new Response('tuckr-push ok',{headers:cors});
