@@ -164,6 +164,7 @@ nav.bar button.on{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,
 .dot{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.1);box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
 .dot.ok{background:radial-gradient(circle at 35% 30%,#a6f59b,var(--green));box-shadow:0 0 14px rgba(99,217,90,.55),inset 0 1px 0 rgba(255,255,255,.6)}
 .dot.ice{display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1;background:radial-gradient(circle at 35% 30%,#d6f3ff,#4fb4f0);box-shadow:0 0 14px rgba(90,190,255,.6),inset 0 1px 0 rgba(255,255,255,.7)}
+.dot.recovered{display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1;background:radial-gradient(circle at 35% 30%,#e4d7ff,#9270d8);box-shadow:0 0 14px rgba(164,125,255,.55),inset 0 1px 0 rgba(255,255,255,.7)}
 body[data-view=home] .dot.ice{font-size:12px}
 .dot.bad{background:radial-gradient(circle at 35% 30%,#ffa1ab,var(--red));box-shadow:0 0 14px rgba(255,107,122,.45),inset 0 1px 0 rgba(255,255,255,.5)}
 .bar-track{height:16px;border-radius:99px;background:rgba(0,0,0,.35);overflow:hidden;box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
@@ -288,6 +289,7 @@ details p b{color:var(--ink)}
 .heat .h{height:26px;border-radius:8px;background:rgba(255,255,255,.08)}
 .heat .h.ok{background:linear-gradient(180deg,#a6f59b,var(--green));box-shadow:0 0 10px rgba(99,217,90,.35)}
 .heat .h.ice{display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1;background:linear-gradient(180deg,#d6f3ff,#4fb4f0);box-shadow:0 0 10px rgba(90,190,255,.45)}
+.heat .h.recovered{display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1;background:linear-gradient(180deg,#e4d7ff,#9270d8);box-shadow:0 0 10px rgba(164,125,255,.45)}
 .heat .h.bad{background:linear-gradient(180deg,#ffa1ab,var(--red))}
 .heat .h.fut{background:transparent;border:1px dashed rgba(255,255,255,.08)}
 .heat .h.today{outline:2px solid var(--yellow);outline-offset:1px}
@@ -732,8 +734,8 @@ function vHome(){
   let dots='';
   for(let i=6;i>=0;i--){
     const d=addDays(parseYmd(cur),-i),n=getNight(ymd(d));
-    const c=n?(n.freezeUsed?'ice':n.status==='success'?'ok':n.status==='missed'?'bad':''):'';
-    dots+=`<div class="dotcol"><div class="dot ${c}">${c==='ice'?'❄️':''}</div>${DAYS[(d.getDay()+6)%7]}</div>`;
+    const c=n?(n.recovered?'recovered':n.freezeUsed?'ice':n.status==='success'?'ok':n.status==='missed'?'bad':''):'';
+    dots+=`<div class="dotcol"><div class="dot ${c}">${c==='ice'?'❄️':c==='recovered'?'🛟':''}</div>${DAYS[(d.getDay()+6)%7]}</div>`;
   }
   const lv=levelOf(S.xp),a=lvlStart(lv),b=lvlStart(lv+1),pct=Math.min(100,Math.round((S.xp-a)/(b-a)*100));
   const hr=now.getHours(),bedfab=(m.p==='sleeping'||m.p==='checkin'||hr<19)?'':'<button class="bedfab" data-act="sleep-now">Bedtime</button>';
@@ -824,9 +826,9 @@ function vStats(){
   let heat=DAYS.map(d=>`<div class="d">${d}</div>`).join('');
   for(let i=0;i<56;i++){
     const d=addDays(start,i),s=ymd(d),n=getNight(s);
-    let c=n?(n.freezeUsed?'ice':n.status==='success'?'ok':n.status==='missed'?'bad':''):'';
+    let c=n?(n.recovered?'recovered':n.freezeUsed?'ice':n.status==='success'?'ok':n.status==='missed'?'bad':''):'';
     if(d>now&&s!==today) c='fut';
-    heat+=`<div class="h ${c} ${s===today?'today':''}" title="${s}">${c==='ice'?'❄️':''}</div>`;
+    heat+=`<div class="h ${c} ${s===today?'today':''}" title="${s}">${c==='ice'?'❄️':c==='recovered'?'🛟':''}</div>`;
   }
   const rows=S.nights.filter(n=>n.lightsOutAt).sort((x,y)=>x.nightDate<y.nightDate?-1:1).slice(-7);
   const base=18*60,span=10*60;
@@ -845,7 +847,7 @@ function vStats(){
 
   <div class="glass card" style="display:flex;align-items:center;justify-content:space-between"><div><b style="font-size:17px;font-weight:900">🚿 Showers</b><div class="sub">${S.showers.length} logged · ${showerStreak()}-day streak</div></div><span class="chip">+${SHOWER_XP} XP each</span></div>
   <div class="glass card"><h3 class="sec">Last 8 weeks</h3><div class="heat" style="margin-top:12px">${heat}</div>
-    <div class="legend"><span><i style="background:var(--green)"></i>Success</span><span><i style="background:#4fb4f0"></i>Freeze used</span><span><i style="background:var(--red)"></i>Miss</span><span><i style="background:rgba(255,255,255,.2)"></i>No data</span></div></div>
+    <div class="legend"><span><i style="background:var(--green)"></i>Success</span><span><i style="background:#4fb4f0"></i>Freeze used</span><span><i style="background:#9270d8"></i>Recovered</span><span><i style="background:var(--red)"></i>Miss</span><span><i style="background:rgba(255,255,255,.2)"></i>No data</span></div></div>
   <div class="glass card"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><b style="font-size:17px;font-weight:900">Level ${lv} · ${titleOf(lv)}</b><span class="sub">${S.xp} XP</span></div>
     <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></div>
   <div class="glass card"><h3 class="sec">Lights-out times</h3>${chart}</div>`;
