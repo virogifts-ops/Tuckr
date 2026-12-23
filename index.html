@@ -1551,7 +1551,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   });
 }
 /* boot */
-housekeeping();repairStreak();
+housekeeping();
 ui.view=S.onboardingDone?'home':'onboarding';
 if(S.onboardingDone){const ck=pendingCheckin();if(ck){ui.ckDate=ck.nightDate;ui.view='checkin'}}
 // One-time preview: on the next open everyone sees Vicky with a "new character preview" pop-up, then she's gone.
