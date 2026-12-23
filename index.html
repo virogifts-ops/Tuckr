@@ -400,6 +400,8 @@ function load(){
   if(!Array.isArray(d.showers)) d.showers=[];
   if(!d.inv||!Array.isArray(d.inv.unlocked)) d.inv={unlocked:['tiggy'],spent:0,recovery:0};
   if(!d.inv.unlocked.includes('tiggy')) d.inv.unlocked.unshift('tiggy');
+  // Give every existing and new profile one complimentary streak recovery, once.
+  if(!d.inv.freeRecoveryGranted){d.inv.recovery=(d.inv.recovery||0)+1;d.inv.freeRecoveryGranted=true;migrated=true;}
   // Pippa is now a free starter character for every account.
   let migrated=false;
   if(!d.inv.unlocked.includes('pippa')){d.inv.unlocked.push('pippa');migrated=true;}
@@ -640,7 +642,7 @@ function applySuccess(n,now=new Date()){
   if(st.lastSuccessNight){
     const gap=Math.round((parseYmd(n.nightDate)-parseYmd(st.lastSuccessNight))/864e5);
     let broke=false;for(let g=1;g<gap;g++){if(!isRest(ymd(addDays(parseYmd(st.lastSuccessNight),g)))){broke=true;break}}
-    if(broke){if(st.current>=2)st.lost={v:st.current,at:Date.now(),night:st.lastSuccessNight};st.current=0}
+    if(broke){if(st.current>=2)st.lost={v:st.current,at:Date.now(),night:st.lastSuccessNight,from:st.lastSuccessNight};st.current=0}
   }
   st.current++; st.best=Math.max(st.best,st.current); st.lastSuccessNight=n.nightDate;
   res.xp=sleepXP(st.current);
@@ -654,7 +656,7 @@ function applyMiss(n,now=new Date()){
   if(isRest(n.nightDate)){n.status='rest';n.checkedInAt=now.toISOString();res.rest=true;res.streak=st.current;save('nights');return res}
   n.status='missed';n.checkedInAt=now.toISOString();
   if(st.freezes>0&&st.current>0){st.freezes--;st.lastSuccessNight=n.nightDate;n.freezeUsed=true;res.freezeUsed=true;res.streak=st.current}
-  else{if(st.current>=2)st.lost={v:st.current,at:Date.now(),night:n.nightDate};st.current=0}
+  else{if(st.current>=2)st.lost={v:st.current,at:Date.now(),night:n.nightDate,from:st.lastSuccessNight};st.current=0}
   save('streak','nights'); return res;
 }
 
@@ -835,6 +837,7 @@ function vStats(){
   }else chart=`<div class="sub" style="margin-top:10px">Hit “Goodnight” a few times and your lights-out times show up here.</div>`;
   return `<div class="top"><h2 style="font-size:28px">Stats</h2><span class="chip">❄️ ${st.freezes} freeze${st.freezes===1?'':'s'}</span></div>
   <div class="tiles"><div class="glass tile"><b>${st.current}🔥</b><span>Current</span></div><div class="glass tile"><b>${st.best}</b><span>Best</span></div><div class="glass tile"><b>${total}</b><span>Nights won</span></div></div>
+  ${canRecover()&&(S.inv.recovery||0)>0?`<div class="glass card"><div style="display:flex;align-items:center;gap:12px"><div style="font-size:30px">🛟</div><div style="flex:1;min-width:0"><b style="font-size:17px;font-weight:900">Streak recovery ready</b><div class="sub">You have a free recovery item. Restore your missed days and rebuild your streak.</div></div></div><button class="btn" style="margin:12px 0 0" data-act="use-recovery">Recover my streak</button></div>`:''}
   <div class="glass card" style="display:flex;align-items:center;justify-content:space-between"><div><b style="font-size:17px;font-weight:900">🚿 Showers</b><div class="sub">${S.showers.length} logged · ${showerStreak()}-day streak</div></div><span class="chip">+${SHOWER_XP} XP each</span></div>
   <div class="glass card"><h3 class="sec">Last 8 weeks</h3><div class="heat" style="margin-top:12px">${heat}</div>
     <div class="legend"><span><i style="background:var(--green)"></i>Success</span><span><i style="background:#4fb4f0"></i>Freeze used</span><span><i style="background:var(--red)"></i>Miss</span><span><i style="background:rgba(255,255,255,.2)"></i>No data</span></div></div>
@@ -873,9 +876,20 @@ function buyItem(id){
 function useRecovery(){
   if(!S.inv.recovery||!canRecover()) return toast('Nothing to recover right now');
   const st=S.streak,l=st.lost;
-  st.current=l.v+st.current;st.best=Math.max(st.best,st.current);
-  if(l.night&&(!st.lastSuccessNight||l.night>st.lastSuccessNight)) st.lastSuccessNight=l.night;
-  delete st.lost;S.inv.recovery--;save('streak','inv');toast(`Streak back to ${st.current} 🔥`);render();
+  const anchor=l.from||st.lastSuccessNight||ymd(addDays(parseYmd(l.night),-1));
+  const latest=S.nights.filter(n=>n.nightDate>=anchor&&n.nightDate<=ymd(new Date())&&['success','missed','rest'].includes(n.status)).sort((a,b)=>a.nightDate.localeCompare(b.nightDate)).pop();
+  const end=latest?latest.nightDate:(l.night||ymd(new Date()));
+  let restored=0;
+  for(let d=addDays(parseYmd(anchor),1);ymd(d)<=end;d=addDays(d,1)){
+    const ds=ymd(d);if(isRest(ds))continue;
+    let n=getNight(ds);
+    if(!n){n={nightDate:ds,status:'success',lightsOutAt:null,checkedInAt:null,slips:0,xpEarned:0,checks:[],recovered:true};S.nights.push(n)}
+    else if(n.status==='missed'){n.status='success';n.recovered=true;n.freezeUsed=false}
+    if(n.status==='success')restored++;
+  }
+  st.current=(l.v||0)+restored;st.best=Math.max(st.best,st.current);
+  if(end&&(!st.lastSuccessNight||end>st.lastSuccessNight))st.lastSuccessNight=end;
+  delete st.lost;S.inv.recovery--;save('streak','inv','nights');toast(`Streak restored — ${restored} missed day${restored===1?'':'s'} filled in! 🔥`);render();
 }
 function vStore(){
   const bal=balance(),st=S.streak,sel=S.settings.char||'tiggy',u=unlockedChars();
