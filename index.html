@@ -855,7 +855,7 @@ function pushStatus(){
 /* ---------- Store ---------- */
 const FREEZE_COST=40,RECOVERY_COST=100,FREEZE_MAX=3;
 const balance=()=>Math.max(0,S.xp-(S.inv.spent||0));
-const canRecover=()=>{const l=S.streak.lost;return !!(l&&l.v>=2&&Date.now()-l.at<3*864e5&&S.streak.current<l.v)};
+const canRecover=()=>{const l=S.streak.lost;if(!l||!(l.v>=2)||!(S.streak.current<l.v))return false;const today=parseYmd(ymd(new Date()));const lostDay=l.night?parseYmd(l.night):null;const ageDays=lostDay?Math.round((today-lostDay)/864e5):((Number.isFinite(l.at)&&l.at>0)?Math.floor((Date.now()-l.at)/864e5):Infinity);return ageDays>=0&&ageDays<=3};
 function spend(n){S.inv.spent=(S.inv.spent||0)+n;save('inv')}
 function buyItem(id){
   const bal=balance();
