@@ -608,11 +608,16 @@ const icon={
    Core logic
    ========================================================= */
 function housekeeping(now=new Date()){
-  let ch=false;
-  for(const n of S.nights){
-    if((n.status==='pending'||n.status==='sleeping') && now-wakeMoment(n.nightDate)>36*3600e3){n.status='expired';ch=true}
+  // Expired check-ins must be processed as real misses, otherwise the old
+  // current streak survives and no recoverable lost-streak record is created.
+  const cutoff=ymd(addDays(parseYmd(ymd(now)),-3));
+  const candidates=S.nights
+    .filter(n=>((n.status==='pending'||n.status==='sleeping')&&now-wakeMoment(n.nightDate)>36*3600e3)||(n.status==='expired'&&n.nightDate>=cutoff))
+    .sort((a,b)=>a.nightDate.localeCompare(b.nightDate));
+  for(const n of candidates){
+    if(S.streak.lastSuccessNight&&n.nightDate<=S.streak.lastSuccessNight)continue;
+    applyMiss(n,now);
   }
-  if(ch) save('nights');
 }
 function pendingCheckin(now=new Date()){
   return S.nights.filter(n=>(n.status==='sleeping'||n.status==='pending')&&!n.skipMorning&&now>=wakeMoment(n.nightDate))
