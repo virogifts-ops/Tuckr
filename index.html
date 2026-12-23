@@ -835,7 +835,7 @@ function vStats(){
       <div class="axis">${rows.map(n=>`<span>${DAYS[(parseYmd(n.nightDate).getDay()+6)%7]}</span>`).join('')}</div>
       <div class="sub" style="margin-top:10px">Dashed line = your bedtime. Taller bar = later lights-out.</div>`;
   }else chart=`<div class="sub" style="margin-top:10px">Hit “Goodnight” a few times and your lights-out times show up here.</div>`;
-  return `<div class="top"><h2 style="font-size:28px">Stats</h2><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end"><span class="chip">❄️ ${st.freezes} freeze${st.freezes===1?'':'s'}</span>${(S.inv.recovery||0)>0?`<button class="btn sm ${canRecover()?'':'off'}" data-act="use-recovery" ${canRecover()?'':'disabled'}>🛟 Recover</button>`:''}</div></div>
+  return `<div class="top"><h2 style="font-size:28px">Stats</h2><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end"><span class="chip">❄️ ${st.freezes} freeze${st.freezes===1?'':'s'}</span><button class="btn sm" data-act="use-recovery">🛟 Recover</button></div></div>
   <div class="tiles"><div class="glass tile"><b>${st.current}🔥</b><span>Current</span></div><div class="glass tile"><b>${st.best}</b><span>Best</span></div><div class="glass tile"><b>${total}</b><span>Nights won</span></div></div>
 
   <div class="glass card" style="display:flex;align-items:center;justify-content:space-between"><div><b style="font-size:17px;font-weight:900">🚿 Showers</b><div class="sub">${S.showers.length} logged · ${showerStreak()}-day streak</div></div><span class="chip">+${SHOWER_XP} XP each</span></div>
@@ -874,7 +874,8 @@ function buyItem(id){
   render();
 }
 function useRecovery(){
-  if(!S.inv.recovery||!canRecover()) return toast('Nothing to recover right now');
+  if(!canRecover()) return toast('There is no streak to recover right now');
+  if(!S.inv.recovery) return toast('Your free streak recovery has already been used');
   const st=S.streak,l=st.lost;
   const anchor=l.from||st.lastSuccessNight||ymd(addDays(parseYmd(l.night),-1));
   const latest=S.nights.filter(n=>n.nightDate>=anchor&&n.nightDate<=ymd(new Date())&&['success','missed','rest'].includes(n.status)).sort((a,b)=>a.nightDate.localeCompare(b.nightDate)).pop();
@@ -909,7 +910,7 @@ function vStore(){
   <h3 class="sec" style="margin:14px 4px 10px">Characters</h3>
   ${chars}${mix}
   <h3 class="sec" style="margin:14px 4px 10px">Inventory</h3>
-  <div class="glass card"><div class="inv"><div><b>${st.freezes}</b><span>❄️ Freezes</span><small>Used automatically</small></div><div><b>${S.inv.recovery||0}</b><span>🛟 Recoveries</span>${(S.inv.recovery||0)>0?`<button class="btn sm ${canRecover()?'':'off'}" data-act="use-recovery" style="margin-top:6px">Use now</button>`:'<small>None yet</small>'}</div><div><b>${u.length}</b><span>🐾 Characters</span><small>of ${CHARS.length}</small></div></div>${rec}</div>
+  <div class="glass card"><div class="inv"><div><b>${st.freezes}</b><span>❄️ Freezes</span><small>Used automatically</small></div><div><b>${S.inv.recovery||0}</b><span>🛟 Recoveries</span><button class="btn sm" data-act="use-recovery" style="margin-top:6px">Use now</button></div><div><b>${u.length}</b><span>🐾 Characters</span><small>of ${CHARS.length}</small></div></div>${rec}</div>
   <p class="sub" style="margin:10px 4px 0">Earn XP by sleeping on time (30+, rising 5 for every 3 nights of streak), showering (+10) and hitting weekly streaks (+20). Spending XP never lowers your level.</p>`;
 }
 
