@@ -399,11 +399,11 @@ function load(){
   if(!Array.isArray(d.nights)) d.nights=[];
   if(!Array.isArray(d.showers)) d.showers=[];
   if(!d.inv||!Array.isArray(d.inv.unlocked)) d.inv={unlocked:['tiggy'],spent:0,recovery:0};
+  let migrated=false;
   if(!d.inv.unlocked.includes('tiggy')) d.inv.unlocked.unshift('tiggy');
   // Give every existing and new profile one complimentary streak recovery, once.
   if(!d.inv.freeRecoveryGranted){d.inv.recovery=(d.inv.recovery||0)+1;d.inv.freeRecoveryGranted=true;migrated=true;}
   // Pippa is now a free starter character for every account.
-  let migrated=false;
   if(!d.inv.unlocked.includes('pippa')){d.inv.unlocked.push('pippa');migrated=true;}
   // Migrate the retired duplicate Pip character to the single canonical Biscuit entry.
   if(d.inv.unlocked.includes('pip')){
