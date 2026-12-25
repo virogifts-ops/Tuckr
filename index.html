@@ -591,6 +591,7 @@ const CATP=[[157,248],[195,251],[194,243],[264,182],[197,238],[167,244],[199,249
 const DOGS=[[226,235],[188,242],[185,244],[250,241],[336,162],[182,245],[273,212],[226,237],[334,218],[249,259],[273,161],[195,239],[212,249],[208,247],[173,249],[312,180],[222,246],[246,239],[262,242],[357,151],[234,245],[306,240],[310,218],[211,236],[228,239],[223,246],[346,179],[216,260],[330,160],[369,192],[258,267],[240,255]];
 const BUNNY=[[204,253],[205,256],[262,257],[254,212],[258,251],[273,158],[230,245],[253,257],[243,246],[241,236],[327,173],[194,244],[303,165],[204,252],[343,182],[260,215],[169,266],[230,260],[291,257],[257,217],[284,263],[312,157],[306,231],[246,242],[299,158],[244,224],[203,245],[290,234],[325,172],[200,225],[221,246],[348,188]];
 const VICKY=[[288,312],[289,310],[388,256],[338,307],[294,261],[322,248],[360,230],[267,199],[417,198],[298,310],[331,295],[305,309],[251,259],[434,219],[300,281],[410,213],[345,214],[247,283],[343,229],[278,229],[314,230],[425,220],[276,295],[348,284],[294,299],[398,202],[262,243],[309,234],[392,249],[284,261],[296,240],[362,242],[356,226],[241,249],[386,236],[234,242],[305,248]];
+const RUFFLES=Array.from({length:16},()=>[190,230]);
 const KIWI=[[216,249],[160,250],[190,231],[308,225],[280,178],[171,252],[182,242],[178,254],[197,252],[342,195],[186,239],[191,234],[183,237],[184,240],[244,211],[154,263],[241,261],[182,262],[207,262],[213,256],[333,204],[184,258],[214,243],[341,245],[219,253],[356,219],[213,254],[211,240],[209,249],[221,245],[263,229]];
 const CHARS=[
   {id:'tiggy',name:'Tiggy',kind:'kiwi',cost:0,dir:'kiwi',pre:'k',dims:KIWI,sleep:['03','10','26','20'],blurb:'Your sleepy kiwi'},
@@ -598,7 +599,8 @@ const CHARS=[
   {id:'biscuit',name:'Biscuit',kind:'kitten',cost:150,dir:'cats',pre:'b',dims:CATB,sleep:['08','16','17','14'],blurb:'A cuddly tabby who loves a pillow'},
   {id:'buddy',name:'Buddy',kind:'puppy',cost:300,dir:'dogs',pre:'d',dims:DOGS,sleep:['05','20','30','16'],blurb:'A sleepy golden pup in a cosy scarf'},
   {id:'kip',name:'Kip',kind:'bunny',cost:300,dir:'bunny',pre:'r',dims:BUNNY,sleep:['04','15','20','32'],blurb:'A snuggly bunny in a blue hoodie'},
-  {id:'vicky',name:'Vicky',kind:'girl',cost:1000,dir:'vicky',pre:'v',dims:VICKY,sleep:['07','09','06','14','21','26','31','36'],blurb:'Your cosy bedtime bestie'}
+  {id:'vicky',name:'Vicky',kind:'girl',cost:1000,dir:'vicky',pre:'v',dims:VICKY,sleep:['07','09','06','14','21','26','31','36'],blurb:'Your cosy bedtime bestie'},
+  {id:'ruffles',name:'Ruffles',kind:'pigeon',cost:200,dir:'ruffles',pre:'r',ext:'svg',dims:RUFFLES,sleep:['03','06','10','16'],blurb:'A cheerful little pigeon with a cosy wardrobe'}
 ];
 const charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
 const dayNo=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
@@ -607,7 +609,7 @@ const unlockedChars=()=>CHARS.filter(c=>S.inv.unlocked.includes(c.id));
 let openNo=0;try{openNo=(parseInt(localStorage.getItem('tukr.opens')||'0',10)||0)+1;localStorage.setItem('tukr.opens',String(openNo))}catch(_){}
 let hiddenAt=0;
 function todaysChar(){if(ui.preview)return CHARS.find(x=>x.id==='vicky');const u=unlockedChars(),sel=S.settings.char;if(sel&&sel!=='mix'){const c=u.find(x=>x.id===sel);if(c)return c}return sel==='mix'&&u.length?u[openNo%u.length]:CHARS[0]}
-const spriteSrc=(c,i)=>`art/${c.dir}/${c.pre}${String(i+1).padStart(2,'0')}.webp`;
+const spriteSrc=(c,i)=>`art/${c.dir}/${c.pre}${String(i+1).padStart(2,'0')}.${c.ext||'webp'}`;
 const sleeper=()=>{const c=todaysChar();return {c,i:c.sleep[dayNo()%c.sleep.length]}};
 function dailyTiggy(){
   const c=todaysChar();
@@ -618,7 +620,7 @@ const sceneH=()=>Math.max(140,Math.min(236,(window.innerHeight||800)-560));
 function tiggy(state='happy',size=150){
   const sleep=state==='sleepy',w=sleep?Math.round(size*2):Math.round(size*1.05),h=sleep?Math.round(size*1.45):Math.round(size*1.6),isTiggy=todaysChar().id==='tiggy';
   const fx=state==='cheering'?'<span class="tg-fx f1">✨</span><span class="tg-fx f2">⭐</span>':state==='worried'?'<span class="tg-fx drop">💧</span>':'';
-  return `<div class="tg" style="width:${w}px;height:${h}px">${isTiggy?'':`<div class="tg-vec">${tiggyVector(state,size)}</div>`}<img class="tg-img ${state}" src="${state==='sleepy'?(()=>{const z=sleeper();return 'art/'+z.c.dir+'/'+z.c.pre+z.i+'.webp'})():(isTiggy?spriteSrc(todaysChar(),0):ART[state])}" alt="${todaysChar().name}" loading="eager" decoding="async" onerror="this.onerror=null;this.style.display='none';const fallback=this.previousElementSibling;if(fallback)fallback.style.display='block';">${fx}</div>`;
+  return `<div class="tg" style="width:${w}px;height:${h}px">${isTiggy?'':`<div class="tg-vec">${tiggyVector(state,size)}</div>`}<img class="tg-img ${state}" src="${state==='sleepy'?(()=>{const z=sleeper();return spriteSrc(z.c,Number(z.i)-1)})():(isTiggy?spriteSrc(todaysChar(),0):ART[state])}" alt="${todaysChar().name}" loading="eager" decoding="async" onerror="this.onerror=null;this.style.display='none';const fallback=this.previousElementSibling;if(fallback)fallback.style.display='block';">${fx}</div>`;
 }
 /* =========================================================
    UI state
