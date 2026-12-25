@@ -658,6 +658,26 @@ function applySuccess(n,now=new Date()){
   S.xp+=res.xp; res.leveled=levelOf(S.xp)>before; res.streak=st.current;
   save('streak','xp','nights'); return res;
 }
+
+// Christmas 2026: backfill the Christmas Eve night once per profile and grant a
+// one-off present on/after Christmas Day. These records stay in each user's own
+// Tuckr storage, so every profile receives them the next time the app opens.
+function applyChristmas2026(){
+  const ds='2026-12-24',n=ensureNight(ds);
+  if(!n.holidayCandyCane){
+    if(n.status!=='success') applySuccess(n,new Date('2026-12-25T00:00:00'));
+    n.holidayCandyCane=true;
+    save('nights');
+  }
+  if(ymd(new Date())>='2026-12-25'&&!S.inv.christmasGift2026){
+    S.inv.christmasGift2026=true;
+    S.xp+=50;
+    save('xp','inv');
+    return true;
+  }
+  return false;
+}
+
 function applyMiss(n,now=new Date()){
   const st=S.streak,res={ok:false,xp:0,streak:0,freezeUsed:false};
   if(isRest(n.nightDate)){n.status='rest';n.checkedInAt=now.toISOString();res.rest=true;res.streak=st.current;save('nights');return res}
@@ -734,8 +754,9 @@ function vHome(){
   let dots='';
   for(let i=6;i>=0;i--){
     const d=addDays(parseYmd(cur),-i),n=getNight(ymd(d));
-    const c=n?(n.recovered?'recovered':n.freezeUsed?'ice':n.status==='success'?'ok':n.status==='missed'?'bad':''):'';
-    dots+=`<div class="dotcol"><div class="dot ${c}">${c==='ice'?'❄️':c==='recovered'?'🛟':''}</div>${DAYS[(d.getDay()+6)%7]}</div>`;
+    const c=n?(n.holidayCandyCane?'cane':n.recovered?'recovered':n.freezeUsed?'ice':n.status==='success'?'ok':n.status==='missed'?'bad':''):'';
+    const marker=c==='cane'?'<svg viewBox="0 0 24 24" width="19" height="19" aria-label="Candy cane" role="img"><path d="M8 21V9a6 6 0 0 1 12 0v2" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M8 21V9a6 6 0 0 1 12 0v2" fill="none" stroke="#d94b58" stroke-width="6" stroke-linecap="round" stroke-dasharray="4 4"/></svg>':c==='ice'?'❄️':c==='recovered'?'🛟':'';
+    dots+=`<div class="dotcol"><div class="dot ${c}">${marker}</div>${DAYS[(d.getDay()+6)%7]}</div>`;
   }
   const lv=levelOf(S.xp),a=lvlStart(lv),b=lvlStart(lv+1),pct=Math.min(100,Math.round((S.xp-a)/(b-a)*100));
   const hr=now.getHours(),bedfab=(m.p==='sleeping'||m.p==='checkin'||hr<19)?'':'<button class="bedfab" data-act="sleep-now">Bedtime</button>';
@@ -1573,6 +1594,9 @@ function vickyPreview(){
     <h2>Meet Vicky ✨</h2><p>Reach 1000 XP to unlock her in the Store.</p>
     <button class="btn" data-act="close-preview">Got it</button></div>`),700);
 }
+// Apply the Christmas Eve backfill and Christmas Day present once per profile.
+const christmasGiftGranted=applyChristmas2026();
+
 // Warm the image cache so character art is already there when you open the Store.
 function preloadArt(){
   const q=[];CHARS.forEach(c=>{q.push(spriteSrc(c,0));c.sleep.forEach(z=>q.push('art/'+c.dir+'/'+c.pre+z+'.webp'))});
@@ -1582,8 +1606,9 @@ function preloadArt(){
   next();next();
 }
 setTimeout(preloadArt,600);
-setTimeout(vickyPreview,300);
+if(!christmasGiftGranted)setTimeout(vickyPreview,300);
 render();
+if(christmasGiftGranted)setTimeout(()=>openModal('<div class="mcard glass"><div style="font-size:64px;line-height:1.2">🎁</div><div class="sub" style="letter-spacing:.14em;font-weight:900;margin:8px 0 4px">MERRY CHRISTMAS</div><h2>A little present for you!</h2><p>50 bonus XP from Tiggy. Thanks for being part of Tuckr. 🎄</p><button class="btn" data-act="m-close">Open present</button></div>'),450);
 (function(){const P=new URLSearchParams(location.search),q=P.get('open');try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
   if(q){history.replaceState(null,'',location.pathname);setTimeout(()=>{if(TK[q]&&P.get('t')&&stillRelevant(q))showTakeover(q,{title:P.get('t'),body:P.get('b')||''});else if(!showPending(q))autoTakeover()},300)}
   else setTimeout(()=>{if(!showPending()&&!autoTakeover())checkReturn()},400);
