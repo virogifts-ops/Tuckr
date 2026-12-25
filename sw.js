@@ -1,6 +1,6 @@
 /* Tuckr service worker: receives push reminders (even when the app is closed) and opens the app when tapped */
 self.addEventListener('install',()=>self.skipWaiting());
-const ART_CACHE='tuckr-art-v4';
+const ART_CACHE='tuckr-art-v5';
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   const keys=await caches.keys();
   await Promise.all(keys.filter(k=>k.startsWith('tuckr-art-')&&k!==ART_CACHE).map(k=>caches.delete(k)));
