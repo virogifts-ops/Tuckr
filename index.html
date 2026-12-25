@@ -665,9 +665,18 @@ function applySuccess(n,now=new Date()){
 function applyChristmas2026(){
   const ds='2026-12-24',n=ensureNight(ds);
   if(!n.holidayCandyCane){
-    if(n.status!=='success') applySuccess(n,new Date('2026-12-25T00:00:00'));
+    if(n.status!=='success'){
+      if(n.status==='missed'&&n.freezeUsed){
+        S.streak.freezes=Math.min(2,(S.streak.freezes||0)+1);
+        n.freezeUsed=false;
+      }else if(n.status==='missed'&&S.streak.lost?.night===ds){
+        S.streak.current=Math.max(S.streak.current,S.streak.lost.v||0);
+        S.streak.lost=null;
+      }
+      applySuccess(n,new Date('2026-12-25T00:00:00'));
+    }
     n.holidayCandyCane=true;
-    save('nights');
+    save('nights','streak');
   }
   if(ymd(new Date())>='2026-12-25'&&!S.inv.christmasGift2026){
     S.inv.christmasGift2026=true;
