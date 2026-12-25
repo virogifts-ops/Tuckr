@@ -8,4 +8,4 @@ binding = "TUCKR"
 id = "edbe40570dfe4395aff43ee3fa8c206f"
 
 [triggers]
-crons = ["* * * * *"]
+crons = ["* * * * *", "7 0 * * *"]
