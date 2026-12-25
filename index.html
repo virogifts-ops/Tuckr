@@ -1617,7 +1617,7 @@ setInterval(()=>{
   for(let i=0;i<34;i++){const z=1+Math.random()*2.4;h+=`<i style="left:${Math.random()*100}%;top:${Math.random()*70}%;width:${z}px;height:${z}px;animation-delay:${(Math.random()*3.5).toFixed(2)}s"></i>`}
   el.innerHTML=h})();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
-  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
   navigator.serviceWorker.addEventListener('message',e=>{
     const m=e.data||{};
     if(m.type==='tuckr-push'){
