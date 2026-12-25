@@ -979,7 +979,7 @@ function vStore(){
   const chars=CHARS.map(c=>{
     const own=S.inv.unlocked.includes(c.id),on=sel===c.id||(!S.settings.char&&c.id==='tiggy');
     const b=own?`<button class="btn sm ${on?'off':''}" data-act="pick-char" data-id="${c.id}">${on?'Selected ✓':'Select'}</button>`:buy(c.id,c.cost,false);
-    return `<div class="glass card char"><img src="${spriteSrc(c,0)}" alt="${c.name}" width="64" height="64" decoding="async" ${own?'':'class="locked"'}><div class="sd"><b>${c.name}</b><div class="sub">${c.blurb}</div></div>${b}</div>`;
+    return `<div class="glass card char"><img src="${c.id==='ruffles'?'art/ruffles/icon.webp':spriteSrc(c,0)}" alt="${c.name}" width="64" height="64" decoding="async" ${own?'':'class="locked"'}><div class="sd"><b>${c.name}</b><div class="sub">${c.blurb}</div></div>${b}</div>`;
   }).join('');
   const mix=u.length>1?`<div class="glass card store-row"><div class="si">🔀</div><div class="sd"><b>Mix it up</b><div class="sub">A different friend each day</div></div><button class="btn sm ${sel==='mix'?'off':''}" data-act="pick-char" data-id="mix">${sel==='mix'?'On ✓':'Use'}</button></div>`:'';
   const rec=canRecover()?`<div class="sub" style="margin-top:6px">You lost a ${st.lost.v}-night streak. You can win it back.</div>`:'';
