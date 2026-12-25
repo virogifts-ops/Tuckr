@@ -288,6 +288,9 @@ details p b{color:var(--ink)}
 .heat{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .heat .h{height:26px;border-radius:8px;background:rgba(255,255,255,.08)}
 .heat .h.ok{background:linear-gradient(180deg,#a6f59b,var(--green));box-shadow:0 0 10px rgba(99,217,90,.35)}
+.heat .h.cane,.heat .h.gift{display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#a6f59b,var(--green));box-shadow:0 0 10px rgba(99,217,90,.35)}
+.heat .h.cane svg{width:17px;height:17px}
+.heat .h.gift{font-size:16px;line-height:1}
 .heat .h.ice{display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1;background:linear-gradient(180deg,#d6f3ff,#4fb4f0);box-shadow:0 0 10px rgba(90,190,255,.45)}
 .heat .h.recovered{display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1;background:linear-gradient(180deg,#e4d7ff,#9270d8);box-shadow:0 0 10px rgba(164,125,255,.45)}
 .heat .h.bad{background:linear-gradient(180deg,#ffa1ab,var(--red))}
@@ -784,8 +787,8 @@ function vHome(){
   let dots='';
   for(let i=6;i>=0;i--){
     const d=addDays(parseYmd(cur),-i),n=getNight(ymd(d));
-    const c=n?(n.holidayCandyCane?'cane':n.recovered?'recovered':n.freezeUsed?'ice':n.status==='success'?'ok':n.status==='missed'?'bad':''):'';
-    const marker=c==='cane'?'<svg viewBox="0 0 24 24" width="19" height="19" aria-label="Candy cane" role="img"><path d="M8 21V9a6 6 0 0 1 12 0v2" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M8 21V9a6 6 0 0 1 12 0v2" fill="none" stroke="#d94b58" stroke-width="6" stroke-linecap="round" stroke-dasharray="4 4"/></svg>':c==='ice'?'❄️':c==='recovered'?'🛟':'';
+    const c=n?(n.holidayCandyCane?'ok cane':n.recovered?'recovered':n.freezeUsed?'ice':n.status==='success'?'ok':n.status==='missed'?'bad':''):'';
+    const marker=n?.holidayCandyCane?'<svg viewBox="0 0 24 24" width="19" height="19" aria-label="Candy cane" role="img"><path d="M8 21V9a6 6 0 0 1 12 0v2" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M8 21V9a6 6 0 0 1 12 0v2" fill="none" stroke="#d94b58" stroke-width="6" stroke-linecap="round" stroke-dasharray="4 4"/></svg>':ymd(d)==='2026-12-25'&&S.inv.christmasGift3002026?'🎁':c==='ice'?'❄️':c==='recovered'?'🛟':'';
     dots+=`<div class="dotcol"><div class="dot ${c}">${marker}</div>${DAYS[(d.getDay()+6)%7]}</div>`;
   }
   const lv=levelOf(S.xp),a=lvlStart(lv),b=lvlStart(lv+1),pct=Math.min(100,Math.round((S.xp-a)/(b-a)*100));
@@ -877,9 +880,11 @@ function vStats(){
   let heat=DAYS.map(d=>`<div class="d">${d}</div>`).join('');
   for(let i=0;i<56;i++){
     const d=addDays(start,i),s=ymd(d),n=getNight(s);
-    let c=n?(n.recovered?'recovered':n.freezeUsed?'ice':n.status==='success'?'ok':n.status==='missed'?'bad':''):'';
+    const isCane=!!n?.holidayCandyCane,isGift=s==='2026-12-25'&&!!S.inv.christmasGift3002026;
+    let c=isCane?'ok cane':isGift?'ok gift':n?(n.recovered?'recovered':n.freezeUsed?'ice':n.status==='success'?'ok':n.status==='missed'?'bad':''):'';
     if(d>now&&s!==today) c='fut';
-    heat+=`<div class="h ${c} ${s===today?'today':''}" title="${s}">${c==='ice'?'❄️':c==='recovered'?'🛟':''}</div>`;
+    const mark=isCane?'<svg viewBox="0 0 24 24" width="18" height="18" aria-label="Candy cane" role="img"><path d="M8 21V9a6 6 0 0 1 12 0v2" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M8 21V9a6 6 0 0 1 12 0v2" fill="none" stroke="#d94b58" stroke-width="6" stroke-linecap="round" stroke-dasharray="4 4"/></svg>':isGift?'🎁':c==='ice'?'❄️':c==='recovered'?'🛟':'';
+    heat+=`<div class="h ${c} ${s===today?'today':''}" title="${s}">${mark}</div>`;
   }
   const rows=S.nights.filter(n=>n.lightsOutAt).sort((x,y)=>x.nightDate<y.nightDate?-1:1).slice(-7);
   const base=18*60,span=10*60;
@@ -898,7 +903,7 @@ function vStats(){
 
   <div class="glass card" style="display:flex;align-items:center;justify-content:space-between"><div><b style="font-size:17px;font-weight:900">🚿 Showers</b><div class="sub">${S.showers.length} logged · ${showerStreak()}-day streak</div></div><span class="chip">+${SHOWER_XP} XP each</span></div>
   <div class="glass card"><h3 class="sec">Last 8 weeks</h3><div class="heat" style="margin-top:12px">${heat}</div>
-    <div class="legend"><span><i style="background:var(--green)"></i>Success</span><span><i style="background:#4fb4f0"></i>Freeze used</span><span><i style="background:#9270d8"></i>Recovered</span><span><i style="background:var(--red)"></i>Miss</span><span><i style="background:rgba(255,255,255,.2)"></i>No data</span></div></div>
+    <div class="legend"><span><i style="background:var(--green)"></i>Success / Christmas</span><span><i style="background:#4fb4f0"></i>Freeze used</span><span><i style="background:#9270d8"></i>Recovered</span><span><i style="background:var(--red)"></i>Miss</span><span><i style="background:rgba(255,255,255,.2)"></i>No data</span></div></div>
   <div class="glass card"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><b style="font-size:17px;font-weight:900">Level ${lv} · ${titleOf(lv)}</b><span class="sub">${S.xp} XP</span></div>
     <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></div>
   <div class="glass card"><h3 class="sec">Lights-out times</h3>${chart}</div>`;
