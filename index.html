@@ -937,7 +937,16 @@ function buyItem(id){
   render();
 }
 function useRecovery(){
-  if(!canRecover()) return toast('There is no streak to recover right now');
+  // A recovery can be requested the morning after a missed night. The normal
+  // housekeeping timeout is deliberately longer, so resolve the pending
+  // morning check-in here before deciding whether there is a lost streak.
+  const now=new Date();
+  const missed=pendingCheckin(now);
+  if(missed) applyMiss(missed,now);
+  if(!canRecover()){
+    if(missed?.freezeUsed) return toast('Your freeze protected your streak ❄️');
+    return toast('There is no streak to recover right now');
+  }
   if(!S.inv.recovery) return toast('Your free streak recovery has already been used');
   const st=S.streak,l=st.lost;
   const anchor=l.from||st.lastSuccessNight||ymd(addDays(parseYmd(l.night),-1));
