@@ -332,6 +332,25 @@ body[data-view=home] .nav-hills{display:block}
 .tk-card h1{font-size:34px;margin:6px 0 10px;text-wrap:balance}
 .tk-card p{color:var(--dim);font-size:18px;margin-bottom:24px;text-wrap:balance}
 
+/* ---------- Christmas present-opening animation ---------- */
+.gift-scene{height:190px;position:relative;display:flex;align-items:flex-end;justify-content:center;margin:-2px 0 8px;overflow:hidden}
+.gift-aura{position:absolute;width:190px;height:150px;bottom:0;border-radius:50%;background:radial-gradient(ellipse,rgba(255,211,105,.42),rgba(255,211,105,0) 70%);animation:gift-aura 1.8s ease-out both}
+.gift-box{position:absolute;bottom:20px;width:118px;height:84px;border-radius:10px 10px 13px 13px;background:linear-gradient(135deg,#f06b76,#bd304e);box-shadow:0 12px 24px rgba(0,0,0,.32),inset 0 3px 0 rgba(255,255,255,.25);animation:gift-bounce .65s .25s cubic-bezier(.2,.8,.25,1.3) both}
+.gift-box:before{content:"";position:absolute;left:47px;top:0;width:24px;height:100%;background:linear-gradient(90deg,#ffe28a,#fff1bd,#e8b94e)}
+.gift-lid{position:absolute;z-index:2;bottom:101px;width:136px;height:25px;border-radius:8px;background:linear-gradient(180deg,#ff9b9d,#d7465f);box-shadow:0 5px 9px rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.35);transform-origin:12% 100%;animation:gift-lid-open .9s .65s cubic-bezier(.2,.8,.2,1) forwards}
+.gift-lid:before{content:"";position:absolute;left:55px;top:0;width:24px;height:100%;background:linear-gradient(90deg,#ffe28a,#fff1bd,#e8b94e)}
+.gift-bow{position:absolute;z-index:3;bottom:119px;width:60px;height:25px;animation:gift-bow-pop .55s .65s ease-out both}
+.gift-bow:before,.gift-bow:after{content:"";position:absolute;top:0;width:27px;height:19px;border:7px solid #ffe28a;border-radius:90% 90% 15% 90%;transform:rotate(25deg)}
+.gift-bow:after{right:0;transform:scaleX(-1) rotate(25deg)}
+.gift-rays{position:absolute;bottom:88px;font-size:36px;letter-spacing:12px;color:#ffe28a;opacity:0;transform:scale(.35);animation:gift-rays .8s 1.1s ease-out forwards}
+.gift-reward{display:inline-block;margin:4px 0 12px;padding:9px 20px;border-radius:999px;color:#382400;font-size:27px;font-weight:900;background:linear-gradient(180deg,#fff0a8,#f4bd42);box-shadow:0 4px 0 #9e6d23,inset 0 2px 0 rgba(255,255,255,.8);opacity:0;transform:translateY(12px) scale(.75);animation:gift-reward-in .55s 1.25s cubic-bezier(.2,.9,.25,1.3) forwards}
+@keyframes gift-aura{0%{opacity:0;transform:scale(.4)}55%{opacity:1;transform:scale(1.2)}100%{opacity:.8;transform:scale(1)}}
+@keyframes gift-bounce{0%{transform:translateY(30px) scale(.7);opacity:0}75%{transform:translateY(-7px) scale(1.04)}100%{transform:translateY(0) scale(1);opacity:1}}
+@keyframes gift-lid-open{0%{transform:rotate(0) translateY(0)}100%{transform:rotate(-34deg) translate(-18px,-34px)}}
+@keyframes gift-bow-pop{0%{transform:translateY(8px) scale(.5);opacity:0}100%{transform:translateY(-4px) scale(1);opacity:1}}
+@keyframes gift-rays{0%{opacity:0;transform:scale(.35) translateY(12px)}55%{opacity:1;transform:scale(1.2) translateY(-8px)}100%{opacity:.9;transform:scale(1) translateY(-4px)}}
+@keyframes gift-reward-in{to{opacity:1;transform:translateY(0) scale(1)}}
+
 /* ---------- Modal / toast / confetti ---------- */
 #modal{position:fixed;top:0;left:0;right:0;height:var(--appH,100%);z-index:20;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(3,5,12,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #modal.open{display:flex;animation:rise .25s ease-out}
@@ -659,9 +678,9 @@ function applySuccess(n,now=new Date()){
   save('streak','xp','nights'); return res;
 }
 
-// Christmas 2026: backfill the Christmas Eve night once per profile and grant a
-// one-off present on/after Christmas Day. These records stay in each user's own
-// Tuckr storage, so every profile receives them the next time the app opens.
+// Christmas 2026: backfill Christmas Eve and award one animated 300 XP
+// present per local profile on Christmas Day. If the earlier 50 XP present
+// was already claimed, award only the remaining 250 XP.
 function applyChristmas2026(){
   const ds='2026-12-24',n=ensureNight(ds);
   if(!n.holidayCandyCane){
@@ -678,9 +697,11 @@ function applyChristmas2026(){
     n.holidayCandyCane=true;
     save('nights','streak');
   }
-  if(ymd(new Date())>='2026-12-25'&&!S.inv.christmasGift2026){
+  if(ymd(new Date())==='2026-12-25'&&S.onboardingDone&&!S.inv.christmasGift3002026){
+    const alreadyReceivedOldGift=!!S.inv.christmasGift2026;
     S.inv.christmasGift2026=true;
-    S.xp+=50;
+    S.inv.christmasGift3002026=true;
+    S.xp+=alreadyReceivedOldGift?250:300;
     save('xp','inv');
     return true;
   }
@@ -1617,7 +1638,10 @@ function preloadArt(){
 setTimeout(preloadArt,600);
 if(!christmasGiftGranted)setTimeout(vickyPreview,300);
 render();
-if(christmasGiftGranted)setTimeout(()=>openModal('<div class="mcard glass"><div style="font-size:64px;line-height:1.2">🎁</div><div class="sub" style="letter-spacing:.14em;font-weight:900;margin:8px 0 4px">MERRY CHRISTMAS</div><h2>A little present for you!</h2><p>50 bonus XP from Tiggy. Thanks for being part of Tuckr. 🎄</p><button class="btn" data-act="m-close">Open present</button></div>'),450);
+if(christmasGiftGranted)setTimeout(()=>{
+  openModal('<div class="mcard glass"><div class="gift-scene" aria-label="A Christmas present opening"><div class="gift-aura"></div><div class="gift-rays">✦ ✧ ✦</div><div class="gift-box"></div><div class="gift-lid"></div><div class="gift-bow"></div></div><div class="sub" style="letter-spacing:.14em;font-weight:900;margin:8px 0 4px;color:#ffe29a">A CHRISTMAS SURPRISE</div><h2>Tiggy has a present for you!</h2><div class="gift-reward">+300 XP ⭐</div><p>Thank you for being part of Tuckr. Merry Christmas! 🎄</p><button class="btn" data-act="m-close">Lovely, thank you!</button></div>');
+  setTimeout(confetti,650);
+},450);
 (function(){const P=new URLSearchParams(location.search),q=P.get('open');try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
   if(q){history.replaceState(null,'',location.pathname);setTimeout(()=>{if(TK[q]&&P.get('t')&&stillRelevant(q))showTakeover(q,{title:P.get('t'),body:P.get('b')||''});else if(!showPending(q))autoTakeover()},300)}
   else setTimeout(()=>{if(!showPending()&&!autoTakeover())checkReturn()},400);
