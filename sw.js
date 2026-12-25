@@ -1,6 +1,11 @@
 /* Tuckr service worker: receives push reminders (even when the app is closed) and opens the app when tapped */
 self.addEventListener('install',()=>self.skipWaiting());
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+const ART_CACHE='tuckr-art-v4';
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  const keys=await caches.keys();
+  await Promise.all(keys.filter(k=>k.startsWith('tuckr-art-')&&k!==ART_CACHE).map(k=>caches.delete(k)));
+  await self.clients.claim();
+})()));
 const asset=p=>new URL(p,self.registration.scope).href;
 self.addEventListener('push',e=>{
   let d={};
@@ -32,7 +37,7 @@ self.addEventListener('notificationclick',e=>{
 self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
   if(e.request.method!=='GET'||u.origin!==location.origin||!/\/art\//.test(u.pathname))return;
-  e.respondWith(caches.open('tuckr-art-v3').then(async c=>{
+  e.respondWith(caches.open(ART_CACHE).then(async c=>{
     const hit=await c.match(e.request);if(hit)return hit;
     const r=await fetch(e.request);if(r&&r.ok)c.put(e.request,r.clone());return r;
   }));
