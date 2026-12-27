@@ -718,6 +718,42 @@ function applyChristmas2026(){
   return false;
 }
 
+// New Year 2026/27: complete both the New Year's Eve and New Year's Day
+// nights for every existing local profile, preserving any existing successes
+// and undoing a freeze/lost-streak penalty before applying the holiday success.
+// Award one separate 300 XP New Year gift per profile on 1 January.
+function applyNewYear2027(){
+  let changed=false;
+  for(const [ds,completedAt,flag] of [
+    ['2026-12-31','2027-01-01T00:00:00','holidayNewYearEve'],
+    ['2027-01-01','2027-01-02T00:00:00','holidayNewYearDay']
+  ]){
+    const n=ensureNight(ds);
+    if(!n[flag]){
+      if(n.status!=='success'){
+        if(n.status==='missed'&&n.freezeUsed){
+          S.streak.freezes=Math.min(2,(S.streak.freezes||0)+1);
+          n.freezeUsed=false;
+        }else if(n.status==='missed'&&S.streak.lost?.night===ds){
+          S.streak.current=Math.max(S.streak.current,S.streak.lost.v||0);
+          S.streak.lost=null;
+        }
+        applySuccess(n,new Date(completedAt));
+      }
+      n[flag]=true;
+      changed=true;
+    }
+  }
+  if(changed)save('nights','streak');
+  if(ymd(new Date())==='2027-01-01'&&S.onboardingDone&&!S.inv.newYearGift3002027){
+    S.inv.newYearGift3002027=true;
+    S.xp+=300;
+    save('xp','inv');
+    return true;
+  }
+  return false;
+}
+
 function applyMiss(n,now=new Date()){
   const st=S.streak,res={ok:false,xp:0,streak:0,freezeUsed:false};
   if(isRest(n.nightDate)){n.status='rest';n.checkedInAt=now.toISOString();res.rest=true;res.streak=st.current;save('nights');return res}
@@ -1689,8 +1725,9 @@ function vickyPreview(){
     <h2>Meet Vicky ✨</h2><p>Reach 1000 XP to unlock her in the Store.</p>
     <button class="btn" data-act="close-preview">Got it</button></div>`),700);
 }
-// Apply the Christmas Eve backfill and Christmas Day present once per profile.
+// Apply holiday night completions and one-time gifts once per local profile.
 const christmasGiftGranted=applyChristmas2026();
+const newYearGiftGranted=applyNewYear2027();
 
 // Warm the image cache so character art is already there when you open the Store.
 function preloadArt(){
@@ -1701,10 +1738,11 @@ function preloadArt(){
   next();next();
 }
 setTimeout(preloadArt,600);
-if(!christmasGiftGranted)setTimeout(vickyPreview,300);
+if(!christmasGiftGranted&&!newYearGiftGranted)setTimeout(vickyPreview,300);
 render();
-if(christmasGiftGranted)setTimeout(()=>{
-  openModal('<div class="mcard glass"><div class="gift-scene" aria-label="A Christmas present opening"><div class="gift-aura"></div><div class="gift-rays">✦ ✧ ✦</div><div class="gift-box"></div><div class="gift-lid"></div><div class="gift-bow"></div></div><div class="sub" style="letter-spacing:.14em;font-weight:900;margin:8px 0 4px;color:#ffe29a">A CHRISTMAS SURPRISE</div><h2>Tiggy has a present for you!</h2><div class="gift-reward">+300 XP ⭐</div><p>Thank you for being part of Tuckr. Merry Christmas! 🎄</p><button class="btn" data-act="m-close">Lovely, thank you!</button></div>');
+if(christmasGiftGranted||newYearGiftGranted)setTimeout(()=>{
+  const isNewYear=newYearGiftGranted;
+  openModal('<div class="mcard glass"><div class="gift-scene" aria-label="A festive present opening"><div class="gift-aura"></div><div class="gift-rays">✦ ✧ ✦</div><div class="gift-box"></div><div class="gift-lid"></div><div class="gift-bow"></div></div><div class="sub" style="letter-spacing:.14em;font-weight:900;margin:8px 0 4px;color:#ffe29a">'+(isNewYear?'A NEW YEAR SURPRISE':'A CHRISTMAS SURPRISE')+'</div><h2>Tiggy has a present for you!</h2><div class="gift-reward">+300 XP ⭐</div><p>'+(isNewYear?'Thank you for being part of Tuckr. Happy New Year! 🎆':'Thank you for being part of Tuckr. Merry Christmas! 🎄')+'</p><button class="btn" data-act="m-close">Lovely, thank you!</button></div>');
   setTimeout(confetti,650);
 },450);
 (function(){const P=new URLSearchParams(location.search),q=P.get('open');try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
