@@ -1079,8 +1079,9 @@ function vSettings(){
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
-    <button class="btn btn-glass" style="margin:10px 0" data-act="export">Export JSON</button>
-    <button class="btn btn-glass" style="margin:0 0 10px" data-act="import">Import JSON</button>
+    <p class="sub" style="margin:8px 0">Move your Tuckr progress to another device with copy and paste. No files needed.</p>
+    <button class="btn btn-glass" style="margin:8px 0" data-act="export">Copy my backup info</button>
+    <button class="btn btn-glass" style="margin:0 0 10px" data-act="import">Paste backup info</button>
     <button class="btn btn-red" style="margin:0" data-act="reset-ask">Reset all data</button></div>
   <div class="glass card"><button class="btn btn-glass" style="margin:0" data-act="admin-open">Admin broadcasts</button></div>
   <div class="center sub" style="margin-top:8px">Tuckr · sign off, sleep on time</div>`;
@@ -1525,14 +1526,29 @@ const A={
     else S.settings[key]=(key==='bigPopup'?S.settings.bigPopup===false:!S.settings[key]);
     save('settings');render();
   },
-  export:()=>{
+  export:async()=>{
     const data={app:'Tuckr',version:1,exportedAt:new Date().toISOString(),...Object.fromEntries(Object.keys(K).map(k=>[k,S[k]]))};
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
-    a.download=`Tuckr-backup-${ymd(new Date())}.json`;document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Backup downloaded');
+    const backup='TUCKR-BACKUP-1:'+btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+    try{
+      if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(backup);toast('Backup copied — paste it into Tuckr on your other device');}
+      else{
+        openModal(`<div class="mcard glass"><h2>Your backup info</h2><p>Copy all of this text, then paste it into Tuckr on your other device.</p><textarea id="backup-copy" rows="5" style="width:100%;box-sizing:border-box" readonly>${backup}</textarea><button class="btn" data-act="select-backup">Select text to copy</button><button class="btn btn-glass" data-act="m-close2">Done</button></div>`);
+        const ta=$('#backup-copy');ta.focus();ta.select();
+      }
+    }catch(e){toast("Couldn't copy automatically. Try again.");}
   },
-  import:()=>$('#imp').click(),
+  'select-backup':()=>{const ta=$('#backup-copy');if(ta){ta.focus();ta.select();try{document.execCommand('copy');toast('Backup copied')}catch(e){toast('Text selected — copy it now')}}},
+  import:()=>openModal(`<div class="mcard glass"><h2>Paste your backup info</h2><p>This replaces the Tuckr data on this device. Copy a backup from the other device first.</p><textarea id="backup-paste" rows="6" placeholder="Paste your Tuckr backup info here" style="width:100%;box-sizing:border-box"></textarea><button class="btn" data-act="import-paste">Import my info</button><button class="btn btn-glass" data-act="m-close2">Cancel</button></div>`),
+  'import-paste':()=>{
+    const raw=$('#backup-paste')?.value.trim();if(!raw)return toast('Paste your backup info first');
+    try{
+      const payload=raw.startsWith('TUCKR-BACKUP-1:')?decodeURIComponent(escape(atob(raw.slice(15)))):raw;
+      const d=JSON.parse(payload);if(!d||d.app!=='Tuckr'||!d.user||!Array.isArray(d.nights))throw 0;
+      const def=DEF();
+      for(const k of Object.keys(K))if(d[k]!==undefined)S[k]=(typeof def[k]==='object'&&!Array.isArray(def[k]))?Object.assign(def[k],d[k]):d[k];
+      S.onboardingDone=d.onboardingDone!==false;save();closeModal();toast('Your Tuckr info has been imported');go('home');
+    }catch(e){toast("That doesn't look like valid Tuckr backup info");}
+  },
   'close-preview':()=>closeModal(),
   'reset-ask':()=>openModal(`<div class="mcard glass"><div class="kipwrap">${tiggy('worried',100)}</div><h2>Reset everything?</h2>
     <p>Your streak, XP and history will be gone. Consider exporting first.</p>
