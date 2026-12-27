@@ -1547,7 +1547,7 @@ const A={
       // Accept both the compact backup format and plain JSON, including
       // clipboard text that has been URL-encoded or line-wrapped.
       let payload;
-      try{payload=decodeURIComponent(escape(atob(text.replace(/\\s+/g,'').replace(/-/g,'+').replace(/_/g,'/'))));}
+      try{payload=decodeURIComponent(escape(atob(text.replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/'))));}
       catch(e){payload=text;}
       let d=JSON.parse(payload);
       if(d&&d.data&&typeof d.data==='object')d=d.data;
