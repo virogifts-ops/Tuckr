@@ -724,7 +724,8 @@ function applyChristmas2026(){
 // Award one separate 300 XP New Year gift per profile on 1 January.
 function applyNewYear2027(){
   let changed=false;
-  for(const [ds,completedAt,flag] of [
+  // Do not create or complete future holiday nights before New Year's Day.
+  if(ymd(new Date())>='2027-01-01') for(const [ds,completedAt,flag] of [
     ['2026-12-31','2027-01-01T00:00:00','holidayNewYearEve'],
     ['2027-01-01','2027-01-02T00:00:00','holidayNewYearDay']
   ]){
