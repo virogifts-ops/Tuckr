@@ -1542,18 +1542,33 @@ const A={
   'import-paste':()=>{
     const raw=$('#backup-paste')?.value.trim();if(!raw)return toast('Paste your backup info first');
     try{
-      let text=raw.replace(/^["']|["']$/g,'').trim();
-      if(text.startsWith('TUCKR-BACKUP-1:'))text=text.slice('TUCKR-BACKUP-1:'.length).trim();
-      // Accept both the compact backup format and plain JSON, including
-      // clipboard text that has been URL-encoded or line-wrapped.
-      let payload;
-      try{payload=decodeURIComponent(escape(atob(text.replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/'))));}
-      catch(e){payload=text;}
-      let d=JSON.parse(payload);
-      if(d&&d.data&&typeof d.data==='object')d=d.data;
+      let text=raw.replace(/^\uFEFF/,'').trim();
+      text=text.replace(/^["']|["']$/g,'').trim();
+      text=text.replace(/^TUCKR-BACKUP-\d+:/i,'').trim();
       const known=['user','settings','streak','xp','nights','showers','inv','onboardingDone'];
-      if(!d||typeof d!=='object'||Array.isArray(d)||!(d.app==='Tuckr'||known.some(k=>Object.prototype.hasOwnProperty.call(d,k))))throw new Error('unrecognised backup');
-      if(d.app&&d.app!=='Tuckr')throw new Error('wrong app');
+      const parseCandidate=value=>{
+        const parsed=JSON.parse(value);
+        const data=parsed&&parsed.data&&typeof parsed.data==='object'?parsed.data:parsed;
+        if(!data||typeof data!=='object'||Array.isArray(data)||!(data.app==='Tuckr'||known.some(k=>Object.prototype.hasOwnProperty.call(data,k))))return null;
+        if(data.app&&data.app!=='Tuckr')return null;
+        return data;
+      };
+      let d=null,lastError=null;
+      for(const candidate of [text,(()=>{try{return decodeURIComponent(text)}catch(e){return ''}})()]){
+        if(!candidate)continue;
+        try{d=parseCandidate(candidate);if(d)break}catch(e){lastError=e}
+      }
+      if(!d){
+        const compact=text.replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/');
+        const padded=compact+'='.repeat((4-compact.length%4)%4);
+        try{
+          const binary=atob(padded);
+          const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
+          const decoded=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+          d=parseCandidate(decoded);
+        }catch(e){lastError=e}
+      }
+      if(!d)throw lastError||new Error('Unrecognised Tuckr backup');
       const def=DEF(),has=known.some(k=>Object.prototype.hasOwnProperty.call(d,k));
       if(!has)throw new Error('empty backup');
       for(const k of Object.keys(K))if(Object.prototype.hasOwnProperty.call(d,k))S[k]=(def[k]&&typeof def[k]==='object'&&!Array.isArray(def[k]))?Object.assign({},def[k],d[k]):d[k];
