@@ -592,6 +592,7 @@ const DOGS=[[226,235],[188,242],[185,244],[250,241],[336,162],[182,245],[273,212
 const BUNNY=[[204,253],[205,256],[262,257],[254,212],[258,251],[273,158],[230,245],[253,257],[243,246],[241,236],[327,173],[194,244],[303,165],[204,252],[343,182],[260,215],[169,266],[230,260],[291,257],[257,217],[284,263],[312,157],[306,231],[246,242],[299,158],[244,224],[203,245],[290,234],[325,172],[200,225],[221,246],[348,188]];
 const VICKY=[[288,312],[289,310],[388,256],[338,307],[294,261],[322,248],[360,230],[267,199],[417,198],[298,310],[331,295],[305,309],[251,259],[434,219],[300,281],[410,213],[345,214],[247,283],[343,229],[278,229],[314,230],[425,220],[276,295],[348,284],[294,299],[398,202],[262,243],[309,234],[392,249],[284,261],[296,240],[362,242],[356,226],[241,249],[386,236],[234,242],[305,248]];
 const PIGEON=[[172,248],[199,211],[173,209],[332,248],[199,252],[188,243],[195,244],[339,240],[228,238],[272,187],[151,229],[257,159],[234,247],[220,245],[362,176],[321,236],[329,261],[234,269],[370,199],[210,212],[215,208],[326,225],[329,252],[310,202],[252,218],[237,255],[338,207],[369,190],[381,180],[235,240],[358,226],[378,245]];
+const ELEPHANT=[[287,261],[262,250],[224,261],[380,189],[399,217],[231,249],[360,195],[267,253],[212,264],[356,216],[268,273],[236,235],[353,203],[264,257],[370,218],[279,241]];
 const HEDGE=[[207,265],[222,264],[199,271],[221,271],[220,239],[305,179],[249,185],[291,193],[231,252],[201,264],[224,260],[178,213],[194,207],[191,247],[265,212],[339,230],[202,262],[248,243],[227,265],[223,258],[317,219],[245,246],[342,200],[231,240],[218,242],[246,264],[250,243],[252,221],[237,259],[315,222],[201,257],[242,258]];
 const KIWI=[[216,249],[160,250],[190,231],[308,225],[280,178],[171,252],[182,242],[178,254],[197,252],[342,195],[186,239],[191,234],[183,237],[184,240],[244,211],[154,263],[241,261],[182,262],[207,262],[213,256],[333,204],[184,258],[214,243],[341,245],[219,253],[356,219],[213,254],[211,240],[209,249],[221,245],[263,229]];
 const CHARS=[
@@ -603,6 +604,7 @@ const CHARS=[
   {id:'kip',name:'Kip',kind:'bunny',cost:300,dir:'bunny',pre:'r',dims:BUNNY,sleep:['04','15','20','32'],blurb:'A snuggly bunny in a blue hoodie'},
   {id:'vicky',name:'Vicky',kind:'girl',cost:1000,dir:'vicky',pre:'v',dims:VICKY,sleep:['07','09','06','14','21','26','31','36'],blurb:'Your cosy bedtime bestie'},
   {id:'twinkle',name:'Twinkle',kind:'hedgehog',cost:300,dir:'hedgehog',pre:'h',dims:HEDGE,sleep:['06','08','16','09','18','23','30'],blurb:'A sleepy hedgehog in a floral bonnet'},
+  {id:'india',name:'India',kind:'elephant',cost:500,dir:'elephant',pre:'e',dims:ELEPHANT,sleep:['04','07','10','13','16'],blurb:'A gentle little elephant who loves a snuggle'},
 ];
 const charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
 const dayNo=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
@@ -1020,7 +1022,7 @@ function vStore(){
     const b=own?`<button class="btn sm ${on?'off':''}" data-act="pick-char" data-id="${c.id}">${on?'Selected ✓':'Select'}</button>`:buy(c.id,c.cost,false);
     return `<div class="glass card char"><img src="${spriteSrc(c,0)}" alt="${c.name}" width="64" height="64" decoding="async" ${own?'':'class="locked"'}><div class="sd"><b>${c.name}</b><div class="sub">${c.blurb}</div></div>${b}</div>`;
   }).join('');
-  const mix=u.length>1?`<div class="glass card store-row"><div class="si">🔀</div><div class="sd"><b>Mix it up</b><div class="sub">A different friend each day</div></div><button class="btn sm ${sel==='mix'?'off':''}" data-act="pick-char" data-id="mix">${sel==='mix'?'On ✓':'Use'}</button></div>`:'';
+  const mix=u.length>1?`<div class="glass card store-row"><div class="si">🔀</div><div class="sd"><b>Mix it up</b><div class="sub">A different friend each time you open</div></div><button class="btn sm ${sel==='mix'?'off':''}" data-act="pick-char" data-id="mix">${sel==='mix'?'On ✓':'Use'}</button></div>`:'';
   const rec=canRecover()?`<div class="sub" style="margin-top:6px">You lost a ${st.lost.v}-night streak. You can win it back.</div>`:'';
   return `<div class="top"><h2 style="font-size:28px">Store</h2><span class="chip">✨ ${bal} XP</span></div>
   <h3 class="sec" style="margin:4px 4px 10px">Boosts</h3>
@@ -1114,7 +1116,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 17 Dec · build 42</p>
+    <p style="margin-top:10px;opacity:.6">Version 28 Dec · build 43</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
