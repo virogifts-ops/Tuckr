@@ -219,6 +219,27 @@ async function api(req,env){
   if(typeof input.password!=='string'||!constantTimeEqual(input.password,env.ADMIN_PASSWORD))return json({error:'Incorrect password'},401);
   return json({ok:true,token:await makeAdminToken(env.ADMIN_PASSWORD)});
  }
+ if(url.pathname==='/admin/complete-tonight'&&req.method==='POST'){
+  if(!await validAdmin(req,env))return json({error:'Admin session expired. Please sign in again.'},401);
+  const rows=await env.DB.prepare('SELECT id,schedule_json FROM devices ORDER BY updated_at DESC').all();
+  const devices=rows.results||[];let updated=0,already=0,failed=0;
+  const completedAt=new Date().toISOString();
+  for(let i=0;i<devices.length;i+=50){
+   const batch=devices.slice(i,i+50),stmts=[];
+   for(const d of batch){
+    try{
+     const s=clean(JSON.parse(d.schedule_json||'{}'));
+     const ds=nightOf(localNow(s.tz,new Date()),s);
+     if(s.nights[ds]==='sleeping'||s.nights[ds]==='success'){already++;continue}
+     s.nights[ds]='sleeping';s.nightCompletedAt[ds]=completedAt;
+     stmts.push(env.DB.prepare('UPDATE devices SET schedule_json=?,updated_at=? WHERE id=?').bind(JSON.stringify(s),Date.now(),d.id));
+     updated++;
+    }catch{failed++}
+   }
+   if(stmts.length)await env.DB.batch(stmts);
+  }
+  return json({ok:failed===0,total:devices.length,updated,already,failed});
+ }
  if(url.pathname==='/admin/stats'&&req.method==='GET'){
   if(!await validAdmin(req,env))return json({error:'Admin session expired. Please sign in again.'},401);
   const row=await env.DB.prepare('SELECT COUNT(*) AS devices FROM devices').first();
