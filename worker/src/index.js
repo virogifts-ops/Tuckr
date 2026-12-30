@@ -233,6 +233,7 @@ async function api(req,env){
      if(s.nights[ds]==='sleeping'||s.nights[ds]==='success'){already++;continue}
      s.nights[ds]='sleeping';s.nightCompletedAt[ds]=completedAt;
      stmts.push(env.DB.prepare('UPDATE devices SET schedule_json=?,updated_at=? WHERE id=?').bind(JSON.stringify(s),Date.now(),d.id));
+     stmts.push(env.DB.prepare('DELETE FROM events WHERE device_id=? AND event_id IN (?,?,?)').bind(d.id,ds+'w',ds+'b',ds+'l'));
      updated++;
     }catch{failed++}
    }
