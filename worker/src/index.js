@@ -154,7 +154,7 @@ const json=(o,status=200)=>new Response(JSON.stringify(o),{status,headers:{'Cont
 const ALLOWED=/(^|\.)fcm\.googleapis\.com$|(^|\.)push\.services\.mozilla\.com$|(^|\.)web\.push\.apple\.com$/i;
 const goodId=id=>typeof id==='string'&&/^[A-Za-z0-9-]{8,64}$/.test(id);
 const goodSub=s=>{try{return !!(s?.keys?.p256dh&&s?.keys?.auth&&new URL(s.endpoint).protocol==='https:'&&ALLOWED.test(new URL(s.endpoint).hostname))}catch{return false}};
-const clean=s=>({tz:String(s.tz||'Europe/London'),bed:String(s.bed||'23:00').slice(0,5),wake:String(s.wake||'07:00').slice(0,5),lead:Math.min(120,Math.max(5,+s.lead||30)),shower:String(s.shower||'08:00').slice(0,5),showerOn:s.showerOn!==false,name:String(s.name||'').slice(0,24),streak:+s.streak||0,on:s.on!==false,nights:s.nights||{}});
+const clean=s=>({tz:String(s.tz||'Europe/London'),bed:String(s.bed||'23:00').slice(0,5),wake:String(s.wake||'07:00').slice(0,5),lead:Math.min(120,Math.max(5,+s.lead||30)),shower:String(s.shower||'08:00').slice(0,5),showerOn:s.showerOn!==false,name:String(s.name||'').slice(0,24),streak:+s.streak||0,on:s.on!==false,nights:s.nights||{},nightCompletedAt:s.nightCompletedAt||{}});
 function addDays(ds, days) { return dsOf(Date.parse(ds + 'T00:00:00Z') + days * DAY) }
 function zonedParts(tz, instant) {
  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone:tz, hourCycle:'h23', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' }).formatToParts(instant).map(x=>[x.type,x.value]));
@@ -264,10 +264,21 @@ async function api(req,env){
   const s=clean(b.sched||{}),sub={endpoint:b.sub.endpoint,keys:{p256dh:b.sub.keys.p256dh,auth:b.sub.keys.auth}};
   const subJson=JSON.stringify(sub),scheduleJson=JSON.stringify(s);
   const existing=await env.DB.prepare('SELECT subscription_json,schedule_json FROM devices WHERE id=?').bind(b.id).first();
-  const isNew=!existing,scheduleChanged=isNew||existing.schedule_json!==scheduleJson;
+  const isNew=!existing;
+  if(existing){
+   try{
+    const prior=clean(JSON.parse(existing.schedule_json||'{}'));
+    for(const [ds,status] of Object.entries(prior.nights||{})){
+     if(status==='sleeping'&&(!s.nights[ds]||s.nights[ds]==='pending'))s.nights[ds]='sleeping';
+    }
+    for(const [ds,at] of Object.entries(prior.nightCompletedAt||{}))if(s.nights[ds]==='sleeping'&&!s.nightCompletedAt[ds])s.nightCompletedAt[ds]=at;
+   }catch{}
+  }
+  const scheduleJsonMerged=JSON.stringify(s);
+  const scheduleChanged=isNew||existing.schedule_json!==scheduleJsonMerged;
   const subscriptionChanged=isNew||existing.subscription_json!==subJson;
   if(subscriptionChanged||scheduleChanged){
-   await env.DB.prepare('INSERT INTO devices(id,subscription_json,schedule_json,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET subscription_json=excluded.subscription_json,schedule_json=excluded.schedule_json,updated_at=excluded.updated_at').bind(b.id,subJson,scheduleJson,Date.now()).run();
+   await env.DB.prepare('INSERT INTO devices(id,subscription_json,schedule_json,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET subscription_json=excluded.subscription_json,schedule_json=excluded.schedule_json,updated_at=excluded.updated_at').bind(b.id,subJson,scheduleJsonMerged,Date.now()).run();
   }
   if(scheduleChanged){
    const events=makeEvents(s),stmts=[];
@@ -276,7 +287,9 @@ async function api(req,env){
    for(const e of events)stmts.push(env.DB.prepare("INSERT INTO events(device_id,event_id,title,body,kind,due_at,status,attempts,next_attempt_at) VALUES(?,?,?,?,?,?,'pending',0,?) ON CONFLICT(device_id,event_id) DO UPDATE SET title=excluded.title,body=excluded.body,kind=excluded.kind,status=CASE WHEN events.status IN ('sent','sending') THEN events.status WHEN events.title!=excluded.title OR events.body!=excluded.body OR events.due_at!=excluded.due_at THEN 'pending' ELSE events.status END,attempts=CASE WHEN events.status IN ('sent','sending') THEN events.attempts WHEN events.title!=excluded.title OR events.due_at!=excluded.due_at THEN 0 ELSE events.attempts END,next_attempt_at=CASE WHEN events.status IN ('sent','sending') THEN events.next_attempt_at WHEN events.title!=excluded.title OR events.due_at!=excluded.due_at THEN excluded.next_attempt_at ELSE events.next_attempt_at END").bind(b.id,e.id,e.title,e.body,e.kind,Math.round(e.due),Date.now()));
    await env.DB.batch(stmts);
   }
-  return json({ok:true,scheduled:scheduleChanged?makeEvents(s).length:0,unchanged:!scheduleChanged&&!subscriptionChanged});
+  const currentDs=nightOf(localNow(s.tz,new Date()),s);
+  const adminNight=s.nights[currentDs]==='sleeping'?{nightDate:currentDs,completedAt:s.nightCompletedAt[currentDs]||new Date().toISOString()}:null;
+  return json({ok:true,scheduled:scheduleChanged?makeEvents(s).length:0,unchanged:!scheduleChanged&&!subscriptionChanged,adminNight});
  }
  if(url.pathname==='/test'){const r=await env.DB.prepare('SELECT subscription_json FROM devices WHERE id=?').bind(b.id).first();if(!r)return json({error:'not subscribed'},404);const code=await sendPush(env,JSON.parse(r.subscription_json),{kind:'test',title:'Tuckr is connected 🐨',body:'Tiggy can reach you now, even when the app is closed.'});return json({ok:code>=200&&code<300,status:code,detail:code>=300?(sendPush.lastBody||''):''})}
  return json({error:'not found'},404);
