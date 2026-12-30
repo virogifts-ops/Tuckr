@@ -1061,6 +1061,7 @@ function vAdmin(){
   return `<div class="top" style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px"><button class="link" style="width:auto;text-align:left;padding:10px 0" data-act="admin-back">‹ Settings</button><h2 style="font-size:26px">Broadcast</h2><button class="link" style="width:auto;text-align:right;padding:10px 0" data-act="admin-logout">Sign out</button></div>
     <div class="glass card"><div class="row"><div><b>Registered devices</b><small>Devices with Tuckr push notifications enabled</small></div><strong style="font-size:25px">${count==null?'…':count}</strong></div>
     <button class="btn btn-glass" style="margin:4px 0 0" data-act="admin-refresh">Refresh count</button></div>
+    <div class="glass card"><h3 class="sec">Tonight's bedtime</h3><p class="sub" style="margin:8px 0 12px">Mark every registered Tuckr device as in bed. This completes the Goodnight step without awarding morning XP or changing streaks. Each device receives the record when Tuckr next syncs.</p><button class="btn" data-act="admin-bedtime">Mark everyone in bed for tonight</button></div>
     <div class="glass card"><h3 class="sec">New notification</h3>
     <label class="f">Title<input type="text" data-admin-title maxlength="80" value="James says" placeholder="Notification title"></label>
     <label class="f">Message<textarea data-admin-body maxlength="240" rows="3" placeholder="Write your message">collect your points and go to bed 😉</textarea></label>
@@ -1087,6 +1088,13 @@ async function adminSend(){
   if(!adminDraft)return;
   try{const r=await adminRequest('/admin/broadcast',adminDraft);closeModal();toast(`Sent to ${r.delivered} of ${r.total} devices${r.failed?' · '+r.failed+' failed':''}`);adminDraft=null;adminStats={devices:r.total};render()}
   catch(e){closeModal();toast(e.message||'Broadcast failed')}
+}
+async function adminCompleteTonight(){
+  try{
+    const r=await adminRequest('/admin/complete-tonight',{action:'complete'});
+    closeModal();toast(`Tonight marked in bed: ${r.updated} updated, ${r.already} already done${r.failed?' · '+r.failed+' failed':''}`);
+    adminStats={devices:r.total};render();
+  }catch(e){closeModal();toast(e.message||"Couldn't complete tonight")}
 }
 
 function vSettings(){
@@ -1349,8 +1357,17 @@ async function pushSync(){
     const {key}=await vr.json();
     const sub=await currentPushSubscription(reg,key);
     const r=await fetch(PUSH_API+'/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:pid(),sub:sub.toJSON(),sched:schedPayload()})});
-    if(!r.ok) pushDiag='Server said '+r.status+' when saving';else pushDiag='';
-    return r.ok;
+    if(!r.ok){pushDiag='Server said '+r.status+' when saving';return false}
+    pushDiag='';
+    const data=await r.json().catch(()=>({}));
+    if(data.adminNight&&data.adminNight.nightDate){
+      const ds=data.adminNight.nightDate;let n=S.nights.find(x=>x.nightDate===ds);
+      if(!n){n={nightDate:ds,status:'sleeping',checks:[],slips:0,xpEarned:0};S.nights.push(n)}
+      n.status='sleeping';n.lightsOutAt=data.adminNight.completedAt||new Date().toISOString();n.goodnightConfirmedAt=n.lightsOutAt;
+      try{localStorage.setItem(K.nights,JSON.stringify(S.nights))}catch(e){}
+      if(ui.view==='home'||ui.view==='lights'||ui.view==='wind')render();
+    }
+    return true;
   }catch(e){pushDiag='Could not reach server ('+(e&&e.message||e)+')';return false}
 }
 let syncT;const schedSync=()=>{clearTimeout(syncT);syncT=setTimeout(pushSync,1500)};
@@ -1553,6 +1570,8 @@ const A={
   'admin-login':()=>adminLogin(),
   'admin-refresh':()=>{adminStats=null;adminLoadStats()},
   'admin-preview':()=>adminPreview(),
+  'admin-bedtime':()=>openModal('<div class="mcard glass"><h2>Mark everyone in bed?</h2><p>This marks tonight as complete for every registered device. Morning check-in and XP remain untouched.</p><button class="btn" data-act="admin-bedtime-confirm">Yes, mark everyone in bed</button><button class="btn btn-glass" style="margin:0" data-act="m-close2">Cancel</button></div>'),
+  'admin-bedtime-confirm':()=>adminCompleteTonight(),
   'admin-send-confirm':()=>adminSend(),
   'admin-logout':()=>{localStorage.removeItem(ADMIN_TOKEN_KEY);adminStats=null;adminDraft=null;go('admin')},
   toggle:async el=>{
