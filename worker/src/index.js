@@ -346,7 +346,7 @@ export default{
    await env.DB.prepare("DELETE FROM events WHERE due_at<?").bind(now-15*MIN).run();
   }
   // This query and delivery claim still run every minute for timely reminders.
-  const due=await env.DB.prepare("SELECT device_id,event_id,title,body,kind,attempts FROM events WHERE status='pending' AND due_at<=? AND next_attempt_at<=? AND attempts<5 ORDER BY due_at LIMIT 100").bind(now,now).all();
+  const due=await env.DB.prepare("SELECT device_id,event_id,title,body,kind,attempts FROM events WHERE status='pending' AND due_at<=? AND due_at>? AND next_attempt_at<=? AND attempts<5 ORDER BY due_at LIMIT 100").bind(now,now-15*MIN,now).all();
   for(const e of due.results||[])await tick(env,e);
  }
 };
