@@ -595,6 +595,7 @@ const PIGEON=[[172,248],[199,211],[173,209],[332,248],[199,252],[188,243],[195,2
 const SQUIRREL=[[268,260],[239,255],[239,259],[298,244],[239,236],[322,203],[365,203],[228,236],[269,232],[355,196],[240,245],[337,228],[207,259],[292,269],[221,251],[339,236]];
 const FANTAIL=[[318,253],[306,255],[319,257],[336,259],[330,237],[328,216],[379,210],[286,233],[323,243],[362,198],[303,249],[340,232],[301,247],[345,246],[301,249],[370,242]];
 const FOX=[[309,265],[273,275],[288,260],[354,190],[289,251],[341,206],[373,230],[232,254],[290,247],[358,226],[285,264],[366,217],[274,256],[349,227],[220,235],[370,229]];
+const WETA=[[380,268],[309,266],[317,266],[374,188],[316,236],[374,228],[351,231],[336,242],[288,252],[352,239],[304,273],[371,214],[308,245],[369,233],[287,241],[382,219]];
 const ELEPHANT=[[287,261],[262,250],[224,261],[380,189],[399,217],[231,249],[360,195],[267,253],[212,264],[356,216],[268,273],[236,235],[353,203],[264,257],[370,218],[279,241]];
 const HEDGE=[[207,265],[222,264],[199,271],[221,271],[220,239],[305,179],[249,185],[291,193],[231,252],[201,264],[224,260],[178,213],[194,207],[191,247],[265,212],[339,230],[202,262],[248,243],[227,265],[223,258],[317,219],[245,246],[342,200],[231,240],[218,242],[246,264],[250,243],[252,221],[237,259],[315,222],[201,257],[242,258]];
 const KIWI=[[216,249],[160,250],[190,231],[308,225],[280,178],[171,252],[182,242],[178,254],[197,252],[342,195],[186,239],[191,234],[183,237],[184,240],[244,211],[154,263],[241,261],[182,262],[207,262],[213,256],[333,204],[184,258],[214,243],[341,245],[219,253],[356,219],[213,254],[211,240],[209,249],[221,245],[263,229]];
@@ -611,6 +612,7 @@ const CHARS=[
   {id:'hazel',name:'Hazel',kind:'squirrel',cost:200,dir:'squirrel',pre:'s',dims:SQUIRREL,sleep:['06','10','12','14','16'],blurb:'A sleepy squirrel in starry pyjamas'},
   {id:'fern',name:'Fern',kind:'pīwakawaka',cost:200,dir:'fantail',pre:'f',dims:FANTAIL,sleep:['04','06','10','12','14','16'],blurb:'A cosy little pīwakawaka with a big fan tail'},
   {id:'poppy',name:'Poppy',kind:'fox',cost:200,dir:'fox',pre:'x',dims:FOX,sleep:['04','06','10','12','14','16'],blurb:'A snuggly little fox with a fluffy tail'},
+  {id:'willow',name:'Willow',kind:'wētā',cost:200,dir:'weta',pre:'w',dims:WETA,sleep:['04','06','10','12','14','16'],blurb:'A gentle wētā with very long feelers'},
 ];
 const charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
 const dayNo=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
@@ -1130,7 +1132,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 31 Dec · build 46</p>
+    <p style="margin-top:10px;opacity:.6">Version 31 Dec · build 47</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
