@@ -1444,7 +1444,9 @@ function checkReturn(){
   if(!S.onboardingDone||!S.settings.strictMode||modalOpen()) return;
   const now=new Date(),ds=currentNightDate(now),n=getNight(ds);
   if(!n||n.status!=='sleeping'||!n.lightsOutAt||n.skipMorning) return;
-  if(now>=wakeMoment(ds)||now-new Date(n.lightsOutAt)<120000) return;
+  // A sleeping record for tonight must never trigger the return check during the daytime.
+  // Only enforce the two-minute peek rule inside the actual bedtime-to-wake window.
+  if(now<bedMoment(ds)||now>=wakeMoment(ds)||now-new Date(n.lightsOutAt)<120000) return;
   openModal(`<div class="mcard glass"><div class="kipwrap">${tiggy('worried',110)}</div>
     <h2>Hey, you're back.</h2><p>Did you actually go to sleep?</p>
     <button class="btn btn-glass" data-act="m-peek">Just checking the time</button>
