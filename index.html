@@ -649,6 +649,10 @@ const icon={
    Core logic
    ========================================================= */
 function housekeeping(now=new Date()){
+  // Holiday backfills must run before expiry processing, otherwise a New
+  // Year's Eve night can be converted into a freeze/miss before its override.
+  if(ymd(now)>='2026-12-25') applyChristmas2026();
+  if(ymd(now)>='2027-01-01') applyNewYear2027();
   // Expired check-ins must be processed as real misses, otherwise the old
   // current streak survives and no recoverable lost-streak record is created.
   const cutoff=ymd(addDays(parseYmd(ymd(now)),-3));
@@ -746,7 +750,11 @@ function applyNewYear2027(){
           S.streak.freezes=Math.min(2,(S.streak.freezes||0)+1);
           n.freezeUsed=false;
         }else if(n.status==='missed'&&S.streak.lost?.night===ds){
-          S.streak.current=Math.max(S.streak.current,S.streak.lost.v||0);
+          const lost=S.streak.lost;
+          S.streak.current=Math.max(S.streak.current,lost.v||0);
+          // Restore the pre-miss anchor as well as the count. Without this,
+          // applySuccess sees the holiday gap and resets the restored streak.
+          S.streak.lastSuccessNight=lost.from||null;
           S.streak.lost=null;
         }
         applySuccess(n,new Date(completedAt));
