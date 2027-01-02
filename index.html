@@ -295,6 +295,7 @@ details p b{color:var(--ink)}
 .heat .h.cane svg{width:17px;height:17px}
 .heat .h.gift{font-size:16px;line-height:1}
 .heat .h.ice{display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1;background:linear-gradient(180deg,#d6f3ff,#4fb4f0);box-shadow:0 0 10px rgba(90,190,255,.45)}
+.heat .h.can{outline:1.5px dashed rgba(255,255,255,.55);outline-offset:-3px;cursor:pointer}
 .heat .h.recovered{display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1;background:linear-gradient(180deg,#e4d7ff,#9270d8);box-shadow:0 0 10px rgba(164,125,255,.45)}
 .heat .h.bad{background:linear-gradient(180deg,#ffa1ab,var(--red))}
 .heat .h.fut{background:transparent;border:1px dashed rgba(255,255,255,.08)}
@@ -648,11 +649,34 @@ const icon={
 /* =========================================================
    Core logic
    ========================================================= */
+// One free freeze each week (from Monday) and one free recovery each calendar month.
+function grantAllowance(now=new Date()){
+  if(!S.onboardingDone) return;
+  const week=ymd(addDays(now,-((now.getDay()+6)%7))),month=ymd(now).slice(0,7),got=[];
+  if(S.inv.freezeWeek!==week){S.inv.freezeWeek=week;if(S.streak.freezes<FREEZE_MAX){S.streak.freezes++;got.push('freeze ❄️')}}
+  if(S.inv.recoveryMonth!==month){S.inv.recoveryMonth=month;S.inv.recovery=(S.inv.recovery||0)+1;got.push('recovery 🛟')}
+  save('inv','streak');
+  if(got.length) setTimeout(()=>toast(`Free ${got.join(' and ')} added`),1200);
+}
+// Nights the app was never opened for still count as missed, so a freeze covers them automatically.
+function coverGaps(before,now=new Date()){
+  const st=S.streak;
+  // only from the day this started, so older history is never rewritten
+  if(S.onboardingDone&&!S.inv.gapsFrom){S.inv.gapsFrom=currentNightDate(now);save('inv')}
+  if(!st.lastSuccessNight||!S.inv.gapsFrom) return;
+  for(let d=addDays(parseYmd(st.lastSuccessNight),1);st.current>0&&ymd(d)<before;d=addDays(d,1)){
+    const ds=ymd(d),n=getNight(ds);
+    if(isRest(ds)||n?.status==='success'||n?.freezeUsed) continue;
+    if(n||ds<S.inv.gapsFrom) break; // unanswered, already missed, or from before this started
+    applyMiss(ensureNight(ds),now);
+  }
+}
 function housekeeping(now=new Date()){
   // Holiday backfills must run before expiry processing, otherwise a New
   // Year's Eve night can be converted into a freeze/miss before its override.
   if(ymd(now)>='2026-12-25') applyChristmas2026();
   if(ymd(now)>='2027-01-01') applyNewYear2027();
+  grantAllowance(now); // before any misses, so this week's freeze can cover them
   // Expired check-ins must be processed as real misses, otherwise the old
   // current streak survives and no recoverable lost-streak record is created.
   const cutoff=ymd(addDays(parseYmd(ymd(now)),-3));
@@ -663,9 +687,22 @@ function housekeeping(now=new Date()){
     if(S.streak.lastSuccessNight&&n.nightDate<=S.streak.lastSuccessNight)continue;
     applyMiss(n,now);
   }
+  // a night is settled once its check-in window (36 hours after wake time) has closed
+  let open=addDays(parseYmd(ymd(now)),-1);
+  while(now-wakeMoment(ymd(addDays(open,-1)))<=36*3600e3) open=addDays(open,-1);
+  while(now-wakeMoment(ymd(open))>36*3600e3) open=addDays(open,1);
+  coverGaps(ymd(open),now);
+}
+// Waking before the usual alarm: offered once at least 3 hours have passed since lights-out (or bedtime).
+const EARLY_WAKE_MS=3*3600e3;
+function canWake(now=new Date()){
+  const ds=currentNightDate(now),n=getNight(ds);
+  if(n&&(n.wokeAt||n.skipMorning||!['pending','sleeping'].includes(n.status))) return false;
+  const from=n&&n.status==='sleeping'&&n.lightsOutAt?new Date(n.lightsOutAt):bedMoment(ds);
+  return now-from>=EARLY_WAKE_MS&&now<wakeMoment(ds);
 }
 function pendingCheckin(now=new Date()){
-  return S.nights.filter(n=>(n.status==='sleeping'||n.status==='pending')&&!n.skipMorning&&now>=wakeMoment(n.nightDate))
+  return S.nights.filter(n=>(n.status==='sleeping'||n.status==='pending')&&!n.skipMorning&&(n.wokeAt||now>=wakeMoment(n.nightDate)))
     .sort((a,b)=>a.nightDate<b.nightDate?-1:1)[0]||null;
 }
 function model(now=new Date()){
@@ -673,6 +710,7 @@ function model(now=new Date()){
   if(ck) return {p:'checkin',n:ck};
   const ds=currentNightDate(now),n=getNight(ds),bm=bedMoment(ds),ws=windStart(ds);
   const base={ds,bm,ws,n};
+  if(n&&n.status==='success') return {p:'done',...base,done:n};
   if(n&&n.status==='sleeping') return {p:'sleeping',...base};
   if(n&&n.status==='rest') return {p:'done',...base,done:n};
   if(n&&n.status==='missed') return {p:'missed',...base};
@@ -689,6 +727,7 @@ const sleepXP=streak=>Math.min(80,30+5*Math.floor((Math.max(1,streak)-1)/3));
 function applySuccess(n,now=new Date()){
   const st=S.streak,res={ok:true,xp:30,leveled:false,freezeEarned:false};
   const before=levelOf(S.xp);
+  coverGaps(n.nightDate,now);
   if(st.lastSuccessNight){
     const gap=Math.round((parseYmd(n.nightDate)-parseYmd(st.lastSuccessNight))/864e5);
     let broke=false;for(let g=1;g<gap;g++){if(!isRest(ymd(addDays(parseYmd(st.lastSuccessNight),g)))){broke=true;break}}
@@ -782,6 +821,52 @@ function applyMiss(n,now=new Date()){
   save('streak','nights'); return res;
 }
 
+/* Backfill: log bedtime for a past Fri, Sat or Sun night from the Stats calendar. */
+const canBackfill=(ds,now=new Date())=>[5,6,0].includes(parseYmd(ds).getDay())&&now>=wakeMoment(ds)&&getNight(ds)?.status!=='success';
+function rejoinStreak(filled){
+  const st=S.streak,l=st.lost,oldLast=st.lastSuccessNight,current=currentNightDate();
+  const anchor=l&&(l.from||(l.night&&ymd(addDays(parseYmd(l.night),-1))));
+  let d=parseYmd(current);
+  // last night (or tonight) may not be answered yet, so start from the newest settled night
+  while(ymd(d)>=ymd(addDays(parseYmd(current),-1))&&['pending','sleeping',undefined].includes(getNight(ymd(d))?.status)) d=addDays(d,-1);
+  let count=0,end=null,reachedOld=false,restored=false;
+  for(let i=0;i<400;i++,d=addDays(d,-1)){
+    const ds=ymd(d),n=getNight(ds);
+    if(anchor&&ds===anchor&&count+l.v>st.current){st.current=count+l.v;restored=true}
+    if(ds===oldLast) reachedOld=true;
+    if(n&&n.status==='success'){count++;end=end||ds}
+    else if(n&&n.freezeUsed){end=end||ds}
+    else if(!isRest(ds)) break;
+  }
+  if(oldLast&&filled>oldLast&&!reachedOld){
+    // there is still a missed night between the old streak and this one
+    if(st.current>=2&&!l) st.lost={v:st.current,at:Date.now(),night:oldLast,from:oldLast};
+    st.current=count;
+  }else st.current=Math.max(st.current,count);
+  if(restored) st.lost=null;
+  st.best=Math.max(st.best,st.current);
+  if(end&&(!st.lastSuccessNight||end>st.lastSuccessNight)) st.lastSuccessNight=end;
+}
+function backfillNight(ds,time){
+  if(!canBackfill(ds)||!/^\d\d:\d\d$/.test(time)) return false;
+  const n=ensureNight(ds),out=parseYmd(ds),mins=hm(time);
+  out.setHours(Math.floor(mins/60),mins%60,0,0);
+  if(mins<12*60) out.setDate(out.getDate()+1);
+  if(n.freezeUsed){S.streak.freezes=Math.min(FREEZE_MAX,S.streak.freezes+1);n.freezeUsed=false}
+  // stamped as that morning, so the home screen doesn't treat it as today's check-in
+  Object.assign(n,{status:'success',backfilled:true,lightsOutAt:out.toISOString(),checkedInAt:wakeMoment(ds).toISOString()});
+  rejoinStreak(ds);
+  save('streak','nights');
+  return true;
+}
+function backfillModal(ds){
+  const day=parseYmd(ds).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+  openModal(`<div class="mcard glass"><h2>Log bedtime</h2><p>What time did you go to bed on ${day}?</p>
+    <input type="time" id="bf-time" value="${S.user.bedtime}" aria-label="Bedtime" style="width:100%;margin:0 0 12px">
+    <button class="btn" data-act="bf-save" data-d="${ds}">Save night</button>
+    <button class="btn btn-glass" style="margin:0" data-act="bf-cancel">Cancel</button></div>`);
+}
+
 /* =========================================================
    Views
    ========================================================= */
@@ -837,6 +922,7 @@ function vHome(){
       say=ok?'Nice. See you tonight. 🌙':rest?'Weekend night. Streak safe. 🌴':"Missed one. No drama — tonight's a fresh start.";
       break;}
   }
+  if(canWake(now)) cta=`<button class="btn" data-act="woke-up">I'm awake ☀️</button>`;
   let line;
   if(st.current>=2&&st.current===st.best) line='One more night and you beat your record!';
   else if(st.current>0) line=`You're on a ${st.current}-night streak! 🔥`;
@@ -909,7 +995,7 @@ function vLights(){
   const n=getNight(currentNightDate()),name=S.user.name.trim();
   const who=name?esc(name):'legend';
   const recent=n&&n.lightsOutAt&&Date.now()-new Date(n.lightsOutAt)<5*60000;
-  if(ui.lightsFinal) return `<div class="lights">${recent&&n.status==='sleeping'?'<button class="backbtn" data-act="undo-sleep">‹ Oops, not yet</button>':''}<div class="stars" id="stars"></div><div class="kipwrap">${tiggy('sleepy',150)}</div>
+  if(ui.lightsFinal) return `<div class="lights">${canWake()?'<button class="backbtn" data-act="woke-up">I\'m awake ☀️</button>':''}${recent&&n.status==='sleeping'?'<button class="backbtn" data-act="undo-sleep">‹ Oops, not yet</button>':''}<div class="stars" id="stars"></div><div class="kipwrap">${tiggy('sleepy',150)}</div>
     <h1>Now put the phone down.</h1><p>${n&&n.status==='missed'?'Rest up. Tomorrow is a fresh start.':'Sweet dreams. Tiggy will see you in the morning.'}</p></div>`;
   return `<div class="lights"><button class="backbtn" data-act="lights-back">‹ Back</button><div class="stars" id="stars"></div><div class="kipwrap">${tiggy('sleepy',160)}</div>
     <h1>Lights out, ${who}. 🌙</h1><p>Sweet dreams. Tiggy will see you in the morning.</p>
@@ -949,7 +1035,8 @@ function vStats(){
     let c=isCane?'ok cane':giftComplete?'ok gift':n?(n.recovered?'recovered':n.freezeUsed?'ice':n.status==='success'?'ok':n.status==='missed'?'bad':''):'';
     if(d>now&&s!==today) c='fut';
     const mark=isCane?'<svg viewBox="0 0 24 24" width="18" height="18" aria-label="Candy cane" role="img"><path d="M8 21V9a6 6 0 0 1 12 0v2" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M8 21V9a6 6 0 0 0 12 0v2" fill="none" stroke="#d94b58" stroke-width="6" stroke-linecap="round" stroke-dasharray="4 4"/></svg>':giftComplete?'🎁':c==='ice'?'❄️':c==='recovered'?'🛟':'';
-    heat+=`<div class="h ${c} ${s===today?'today':''}" title="${s}">${mark}</div>`;
+    const fill=canBackfill(s,now);
+    heat+=`<div class="h ${c} ${s===today?'today':''} ${fill?'can':''}" title="${s}" ${fill?`data-act="bf-open" data-d="${s}" role="button" tabindex="0" aria-label="Log bedtime for ${s}"`:''}>${mark}</div>`;
   }
   const rows=S.nights.filter(n=>n.lightsOutAt).sort((x,y)=>x.nightDate<y.nightDate?-1:1).slice(-7);
   const base=18*60,span=10*60;
@@ -968,7 +1055,8 @@ function vStats(){
 
   <div class="glass card" style="display:flex;align-items:center;justify-content:space-between"><div><b style="font-size:17px;font-weight:900">🚿 Showers</b><div class="sub">${S.showers.length} logged · ${showerStreak()}-day streak</div></div><span class="chip">+${SHOWER_XP} XP each</span></div>
   <div class="glass card"><h3 class="sec">Last 8 weeks</h3><div class="heat" style="margin-top:12px">${heat}</div>
-    <div class="legend"><span><i style="background:var(--green)"></i>Success / Christmas</span><span><i style="background:#4fb4f0"></i>Freeze used</span><span><i style="background:#9270d8"></i>Recovered</span><span><i style="background:var(--red)"></i>Miss</span><span><i style="background:rgba(255,255,255,.2)"></i>No data</span></div></div>
+    <div class="legend"><span><i style="background:var(--green)"></i>Success / Christmas</span><span><i style="background:#4fb4f0"></i>Freeze used</span><span><i style="background:#9270d8"></i>Recovered</span><span><i style="background:var(--red)"></i>Miss</span><span><i style="background:rgba(255,255,255,.2)"></i>No data</span></div>
+    <div class="sub" style="margin-top:10px">Missed logging a Fri, Sat or Sun? Tap a dashed square to add your bedtime.</div></div>
   <div class="glass card"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><b style="font-size:17px;font-weight:900">Level ${lv} · ${titleOf(lv)}</b><span class="sub">${S.xp} XP</span></div>
     <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></div>
   <div class="glass card"><h3 class="sec">Lights-out times</h3>${chart}</div>`;
@@ -1000,6 +1088,18 @@ function buyItem(id){
     spend(c.cost);S.inv.unlocked.push(id);S.settings.char=id;save('inv','settings');toast(`${c.name} unlocked! 🎉`);
   }
   render();
+}
+// Offer a recovery as a pop-up whenever one can be used (once per lost streak each time the app is opened).
+function recoveryPrompt(){
+  if(!S.onboardingDone||ui.view!=='home'||modalOpen()||$('#takeover').classList.contains('open')) return;
+  if(!canRecover()||!S.inv.recovery||pendingCheckin()) return;
+  const l=S.streak.lost,key=l.night+':'+l.v;
+  if(ui.recoverAsked===key) return;
+  ui.recoverAsked=key;
+  openModal(`<div class="mcard glass"><div class="kipwrap">${tiggy('worried',110)}</div>
+    <h2>Save your ${l.v}-night streak? 🛟</h2><p>You have ${S.inv.recovery} recover${S.inv.recovery===1?'y':'ies'}. If you just forgot to log a Fri, Sat or Sun, add it on Stats instead and keep your recovery.</p>
+    <button class="btn" data-act="rc-use">Use a recovery</button>
+    <button class="btn btn-glass" style="margin:0" data-act="rc-later">Not now</button></div>`);
 }
 function useRecovery(){
   // A recovery can be requested the morning after a missed night. The normal
@@ -1043,11 +1143,11 @@ function vStore(){
   return `<div class="top"><h2 style="font-size:28px">Store</h2><span class="chip">✨ ${bal} XP</span></div>
   <h3 class="sec" style="margin:4px 4px 10px">Boosts</h3>
   ${row('❄️','Streak freeze',`Protects a missed night. You have ${st.freezes}/${FREEZE_MAX}.`,FREEZE_COST,buy('freeze',FREEZE_COST,st.freezes>=FREEZE_MAX))}
-  ${row('🛟','Streak recovery','Win back a streak you lost in the last 3 days.',RECOVERY_COST,buy('recovery',RECOVERY_COST,false))}
+  ${row('🛟','Streak recovery','Win back a streak you lost in the last 3 days. 1 free a month.',RECOVERY_COST,buy('recovery',RECOVERY_COST,false))}
   <h3 class="sec" style="margin:14px 4px 10px">Characters</h3>
   ${chars}${mix}
   <h3 class="sec" style="margin:14px 4px 10px">Inventory</h3>
-  <div class="glass card"><div class="inv"><div><b>${st.freezes}</b><span>❄️ Freezes</span><small>Used automatically</small></div><div><b>${S.inv.recovery||0}</b><span>🛟 Recoveries</span><button class="btn sm" data-act="use-recovery" style="margin-top:6px">Use now</button></div><div><b>${u.length}</b><span>🐾 Characters</span><small>of ${CHARS.length}</small></div></div>${rec}</div>
+  <div class="glass card"><div class="inv"><div><b>${st.freezes}</b><span>❄️ Freezes</span><small>Used automatically · 1 free a week</small></div><div><b>${S.inv.recovery||0}</b><span>🛟 Recoveries</span><button class="btn sm" data-act="use-recovery" style="margin-top:6px">Use now</button></div><div><b>${u.length}</b><span>🐾 Characters</span><small>of ${CHARS.length}</small></div></div>${rec}</div>
   <p class="sub" style="margin:10px 4px 0">Earn XP by sleeping on time (30+, rising 5 for every 3 nights of streak), showering (+10) and hitting weekly streaks (+20). Spending XP never lowers your level.</p>`;
 }
 
@@ -1140,7 +1240,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 31 Dec · build 47</p>
+    <p style="margin-top:10px;opacity:.6">Version 2 Jan · build 48</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
@@ -1156,6 +1256,7 @@ function vSettings(){
    Render / navigation
    ========================================================= */
 function render(){
+  if(ui.view==='home') setTimeout(recoveryPrompt,1500);
   document.body.dataset.view=ui.view;
   const views={onboarding:vOnboarding,home:vHome,stats:vStats,store:vStore,settings:vSettings,admin:vAdmin,wind:vWind,lights:vLights,checkin:vCheckin};
   const showNav=['home','stats','store','settings'].includes(ui.view);
@@ -1459,12 +1560,13 @@ async function askNotif(){
 function checkReturn(){
   if(!S.onboardingDone||!S.settings.strictMode||modalOpen()) return;
   const now=new Date(),ds=currentNightDate(now),n=getNight(ds);
-  if(!n||n.status!=='sleeping'||!n.lightsOutAt||n.skipMorning) return;
+  if(!n||n.status!=='sleeping'||!n.lightsOutAt||n.skipMorning||n.wokeAt) return;
   // A sleeping record for tonight must never trigger the return check during the daytime.
   // Only enforce the two-minute peek rule inside the actual bedtime-to-wake window.
   if(now<bedMoment(ds)||now>=wakeMoment(ds)||now-new Date(n.lightsOutAt)<120000) return;
   openModal(`<div class="mcard glass"><div class="kipwrap">${tiggy('worried',110)}</div>
     <h2>Hey, you're back.</h2><p>Did you actually go to sleep?</p>
+    ${canWake(now)?'<button class="btn" data-act="woke-up">I\'ve woken up ☀️</button>':''}
     <button class="btn btn-glass" data-act="m-peek">Just checking the time</button>
     <button class="btn btn-red" style="margin:0" data-act="m-up">No, I'm still up 😬</button></div>`);
 }
@@ -1549,6 +1651,14 @@ const A={
   buy:el=>buyItem(el.dataset.id),
   'pick-char':el=>{S.settings.char=el.dataset.id;save('settings');toast(el.dataset.id==='mix'?'A new friend every day 🔀':charById(el.dataset.id).name+' is on duty 🐾');render()},
   'use-recovery':()=>useRecovery(),
+  'rc-use':()=>{closeModal();useRecovery()},
+  'rc-later':()=>closeModal(),
+  'bf-open':el=>backfillModal(el.dataset.d),
+  'bf-cancel':()=>closeModal(),
+  'bf-save':el=>{
+    if(!backfillNight(el.dataset.d,$('#bf-time').value)){toast('Pick a time first');return}
+    closeModal();render();toast(`Night logged. Streak: ${S.streak.current} 🔥`);
+  },
   'lights-back':()=>{ui.lightsFinal=false;go('home')},
   'undo-sleep':()=>{const n=getNight(currentNightDate());if(n&&n.status==='sleeping'){n.status='pending';delete n.lightsOutAt;delete n.goodnightConfirmedAt;save('nights')}ui.lightsFinal=false;go('home')},
   'sleep-now':()=>A['start-wind'](),
@@ -1565,6 +1675,13 @@ const A={
     ['wind','bed','late'].forEach(k=>closePushNotes(k));
     ui.lightsFinal=true;ui.animate=true;render();
     try{window.close()}catch(e){}
+  },
+  'woke-up':()=>{
+    closeModal();ui.lightsFinal=false;
+    if(!canWake()) return go('home');
+    const n=ensureNight(currentNightDate());
+    n.wokeAt=new Date().toISOString();save('nights');
+    ui.ckDate=n.nightDate;ui.result=null;go('checkin');
   },
   'to-checkin':()=>{const n=pendingCheckin();if(!n)return render();ui.ckDate=n.nightDate;ui.result=null;go('checkin')},
   'ck-yes':()=>{const n=getNight(ui.ckDate);if(!n)return go('home');ui.result=applySuccess(n);ui.animate=true;render()},
@@ -1720,7 +1837,7 @@ function onWake(){
   checkReturn();
   if(ui.view==='home') render();
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){ui.preview=false;hiddenAt=Date.now()}if(document.visibilityState==='visible'){if(hiddenAt&&Date.now()-hiddenAt>15000&&S.settings.char==='mix'){openNo++;try{localStorage.setItem('tukr.opens',String(openNo))}catch(_){}try{if(!modalOpen()&&ui.view==='home')render()}catch(_){}}hiddenAt=0;onWake()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){ui.preview=false;hiddenAt=Date.now()}if(document.visibilityState==='visible'){if(hiddenAt&&Date.now()-hiddenAt>15000)ui.recoverAsked=null;if(hiddenAt&&Date.now()-hiddenAt>15000&&S.settings.char==='mix'){openNo++;try{localStorage.setItem('tukr.opens',String(openNo))}catch(_){}try{if(!modalOpen()&&ui.view==='home')render()}catch(_){}}hiddenAt=0;onWake()}});
 window.addEventListener('focus',()=>{if(!modalOpen()) checkReturn()});
 
 let tn=0;
