@@ -616,7 +616,7 @@ const CHARS=[
   {id:'fern',name:'Fern',kind:'pīwakawaka',cost:200,dir:'fantail',pre:'f',dims:FANTAIL,sleep:['04','06','10','12','14','16'],blurb:'A cosy little pīwakawaka with a big fan tail'},
   {id:'poppy',name:'Poppy',kind:'fox',cost:200,dir:'fox',pre:'x',dims:FOX,sleep:['04','06','10','12','14','16'],blurb:'A snuggly little fox with a fluffy tail'},
   {id:'willow',name:'Willow',kind:'wētā',cost:200,dir:'weta',pre:'w',dims:WETA,sleep:['04','06','10','12','14','16'],blurb:'A gentle wētā with very long feelers'},
-  {id:'james',name:'James',kind:'guy',cost:200,dir:'james',pre:'j',dims:JAMES,sleep:['01','06','08','11','14','16'],blurb:'A very relaxed man who loves a good nap'},
+  {id:'james',name:'James',kind:'guy',cost:1000,dir:'james',pre:'j',dims:JAMES,sleep:['01','06','08','11','14','16'],blurb:'A very relaxed man who loves a good nap'},
   {id:'tui',name:'Tui',kind:'tūī',cost:200,dir:'tui',pre:'t',dims:TUI,sleep:['01','04','06','08','11','14','16'],blurb:'A sleepy tūī with a fluffy white tuft'},
 ];
 const charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
@@ -1244,7 +1244,7 @@ function vSettings(){
     <p><b>The honest bit:</b> a web app can't switch your phone off, and it can't send reminders while the tab is closed. So Tuckr is a ritual, a commitment device and a tracker.</p>
     <p style="margin-top:10px"><b>The loop:</b> wind down → lights out → put the phone down → morning check-in → streak and XP.</p>
     <p style="margin-top:10px"><b>Backup plan:</b> also set your phone's built-in Bedtime / Do Not Disturb alarm, and keep this tab open in the evening so reminders can fire.</p>
-    <p style="margin-top:10px;opacity:.6">Version 2 Jan · build 49</p>
+    <p style="margin-top:10px;opacity:.6">Version 2 Jan · build 50</p>
     <p style="margin-top:10px"><b>Strict mode:</b> if you reopen Tuckr more than 2 minutes after lights-out, Tiggy asks if you're really asleep. Three peeks in one night counts as a miss.</p>
     <p style="margin-top:10px"><b>Streak freezes:</b> a miss uses one up instead of breaking your streak. You earn one every 7 nights (max 2).</p></details></div>
   <div class="glass card"><div class="row"><b>Your data</b><span class="sub">stays on this device</span></div>
